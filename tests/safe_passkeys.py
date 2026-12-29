@@ -15,7 +15,8 @@ WebCrypto. Checks:
     refused (InvalidStateError)
   - signing in with it, from the site's button and from the username field
     (a row of Safe's list): both signatures are good
-  - Cancel is NotAllowedError; the page's own abort closes the question
+  - Cancel is NotAllowedError; the page's own abort closes the question; a
+    page in a tab out of view can't ask, nor close the one in view's question
   - Safe locked: "Unlock Safe", then the sign-in goes on
   - another device: Firefox's own WebAuthn takes over
   - a frame inside another site's page, and a domain that isn't the page's:
@@ -231,6 +232,20 @@ def main():
             res["unlocked"] = b.chrome(ASKS)
             res["after_unlock"] = press("Sign in")
             ok["unlocks_and_goes_on"] = res["locked"]["buttons"] == ["Unlock Safe", "Another device", "Cancel"] and res["after_unlock"] == good
+
+            # a page in a tab out of view asks nothing, and doesn't close this one's question
+            b.chrome("window.eweBehind = gBrowser.selectedTab; window.eweFront = gBrowser.addTrustedTab(arguments[0]);", site + "/front")
+            time.sleep(1.5)
+            go("use()")
+            b.chrome("window.eweFront.linkedBrowser.browsingContext.currentWindowGlobal.getActor('EweSafe');"
+                     "ChromeUtils.importESModule('resource://ewe/EweSafePasskeys.sys.mjs').EweSafePasskeys"
+                     ".handle(window.eweFront.linkedBrowser.browsingContext.currentWindowGlobal.getActor('EweSafe'), arguments[0], { op: 'get', id: 'behind', options: { challenge: 'AAAA' } })"
+                     ".then(r => (window.eweSaid = r));", site)
+            time.sleep(0.8)
+            res["behind"] = [b.chrome("return window.eweSaid?.name ?? null;"), (b.chrome(ASKS) or {}).get("title")]
+            b.chrome("gBrowser.removeTab(window.eweFront);")
+            press("Cancel")
+            ok["out_of_view_asks_nothing"] = res["behind"] == ["NotAllowedError", "Sign in to localhost with a passkey"]
 
             # another device: Firefox's own, until the page gives up
             go("(stop = new AbortController(), setTimeout(() => stop.abort(), 5000), use({ signal: stop.signal }))")

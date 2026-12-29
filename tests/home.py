@@ -13,13 +13,18 @@ Checks, with screenshots:
     empty, Firefox counts the tab as blank
   - the page takes ewe's live tokens (the pane, the field), and follows a
     theme change while it is open
-  - the field names the default search engine; typing gives the engine's
-    suggestions (a local engine that answers); Enter on an address goes
-    there, Enter on words searches
+  - the field names the default search engine; the first row is what Enter
+    does, then the pages you know and the engine's suggestions (a local
+    engine that answers); Enter on an address goes there, Enter on words
+    searches, the first letters of a site complete it, and an open tab is a
+    row that switches to it
   - the sites you visit most are tiles (name, icon, address); a click opens
     one; removing one keeps it off the page
-  - with nothing visited the page says so; Settings → Home's "Shortcuts" and
-    "Web Search" hide the tiles and the field
+  - the last pages are cards (title, host, when), one per site; none in a
+    private window
+  - with nothing visited the page says so; Settings → Home's "Shortcuts",
+    "Recent activity" and "Web Search" hide the tiles, the cards, the field
+  - it fits a narrow and a low window without a sideways scroll
   - Firefox's own new tab is never shown (no activity-stream document)
 Prints one JSON object; "verdict" holds the pass/fail per check.
 """
@@ -51,12 +56,20 @@ return { uri: br.currentURI.spec, remote: br.isRemoteBrowser, title: d?.title, b
   field: !!q && !d.getElementById('search').hidden, placeholder: q?.placeholder,
   tiles: [...(d?.querySelectorAll('.tile') ?? [])].map(t => ({ name: t.querySelector('.name').textContent,
     href: t.querySelector('a').getAttribute('href'), icon: t.querySelector('img').getAttribute('src') })),
+  cards: [...(d?.querySelectorAll('.card') ?? [])].map(t => ({ title: t.querySelector('.title').textContent,
+    host: t.querySelector('.host').textContent, when: t.querySelector('.when').textContent, href: t.querySelector('a').getAttribute('href') })),
+  wide: d ? d.documentElement.scrollWidth - w.innerWidth : null,
   sitesShown: d ? !d.getElementById('sites').hidden : false, emptyLine: d ? !d.getElementById('empty').hidden : false,
-  bg: cs?.backgroundColor, fieldBg: q && w.getComputedStyle(q).backgroundColor,
-  windowPane: probe('--surface-raised'), windowSunken: probe('--surface-sunken'),
+  bg: cs?.backgroundColor, fieldBg: q && w.getComputedStyle(d.querySelector('.field')).backgroundColor,
+  windowPane: probe('--surface-raised'), windowOverlay: probe('--surface-overlay'),
   address: document.getElementById('ewe-url').value,
   activityStream: !!d?.querySelector('#root, .activity-stream, body.activity-stream') };
 """
+
+ROWS = """return [...gBrowser.selectedBrowser.contentDocument.querySelectorAll('#suggest li')].map(l => ({ kind: l.dataset.kind,
+  name: l.querySelector('.name').textContent, caption: l.querySelector('.caption').textContent, picked: l.getAttribute('aria-selected') === 'true' }));"""
+TYPE = """const d = gBrowser.selectedBrowser.contentDocument, q = d.getElementById('q');
+q.focus(); q.value = arguments[0]; q.dispatchEvent(new d.defaultView.InputEvent('input', { bubbles: true, inputType: 'insertText' }));"""
 
 
 def main():
@@ -150,7 +163,7 @@ def main():
             ok["address_stays_blank"] = s["address"] == ""
             ok["empty_says_so"] = s["emptyLine"] and not s["sitesShown"]
             ok["names_the_engine"] = s["placeholder"] == f"Search with {res['engine']} or enter address"
-            ok["ewe_tokens"] = s["bg"] == s["windowPane"] and s["fieldBg"] == s["windowSunken"]
+            ok["ewe_tokens"] = s["bg"] == s["windowPane"] and s["fieldBg"] == s["windowOverlay"]
             shot(f"1-home-empty-{variant}")
 
             # 2. visit some sites: they become tiles, most visited first
@@ -178,7 +191,19 @@ def main():
             # onePerDomain: one tile for the one host, the most visited page of it
             ok["most_visited_tiles"] = s["sitesShown"] and not s["emptyLine"] and names == ["127.0.0.1", "localhost", "127.0.0.2"] \
                 and all(t["icon"] == "page-icon:" + t["href"] for t in s["tiles"])
+            res["cards"] = s["cards"]
+            ok["last_pages_are_cards"] = len(s["cards"]) == 3 and len({c["host"] for c in s["cards"]}) == 3 \
+                and all(c["title"] == "Site " + c["href"] and c["when"] == "1 h ago" for c in s["cards"])
             shot(f"2-home-sites-{variant}")
+            res["sizes"] = {}
+            for size in ((620, 700), (1366, 420)):
+                b.send("WebDriver:SetWindowRect", {"width": size[0], "height": size[1]})
+                time.sleep(0.8)
+                res["sizes"][f"{size[0]}x{size[1]}"] = js(PAGE_STATE)["wide"]
+                shot(f"2-home-{size[0]}x{size[1]}-{variant}")
+            b.send("WebDriver:SetWindowRect", {"width": 1366, "height": 768})
+            time.sleep(0.5)
+            ok["fits_small_windows"] = all(w <= 0 for w in res["sizes"].values())
 
             # 3. a tile opens its site in this tab
             first = s["tiles"][0]["href"] if s["tiles"] else None
@@ -206,11 +231,12 @@ def main():
             rows = []
             for _ in range(30):
                 time.sleep(0.2)
-                rows = js("return [...gBrowser.selectedBrowser.contentDocument.querySelectorAll('#suggest li')].map(l => l.textContent)")
-                if rows:
+                rows = js(ROWS)
+                if len(rows) > 1:
                     break
             res["suggestions"] = rows
-            ok["suggestions"] = rows[:3] == ["pho recipes", "pho near me", "pho meaning"] and "pho" in asked
+            ok["suggestions"] = [r["name"] for r in rows] == ["pho", "pho recipes", "pho near me", "pho meaning"] and "pho" in asked \
+                and rows[0]["caption"] == f"Search with {res['engine']}" and [r["picked"] for r in rows] == [True, False, False, False]
             shot(f"3-home-suggest-{variant}")
             js("""const d = gBrowser.selectedBrowser.contentDocument, q = d.getElementById('q'), w = d.defaultView;
                   q.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
@@ -234,14 +260,46 @@ def main():
                 ok[f"enter_{'address' if typed.startswith('http') else 'words'}"] = \
                     js("return gBrowser.selectedBrowser.currentURI.spec") == want
 
-            # 7. Settings → Home decides: no Shortcuts, no Web Search
+            # the first letters of a site you know complete it; an open tab is a row
+            load("about:home")
+            js(TYPE, "loc")
+            time.sleep(1.0)
+            res["completed"] = {"rows": js(ROWS)[:2], "field": js("return gBrowser.selectedBrowser.contentDocument.getElementById('q').value")}
+            ok["completes_a_site"] = res["completed"]["rows"][0]["kind"] == "go" and res["completed"]["field"].startswith("localhost")
+            js("window.eweTestTab = gBrowser.addTrustedTab(arguments[0]);", base + "/zebra")
+            time.sleep(1.5)
+            js(TYPE, "zebra")
+            time.sleep(1.0)
+            tabs = [r for r in js(ROWS) if r["kind"] == "tab"]
+            js("gBrowser.selectedBrowser.contentDocument.querySelector('#suggest li[data-kind=tab]')?.click();")
+            time.sleep(0.8)
+            res["tab_row"] = [tabs, js("return [gBrowser.selectedTab === window.eweTestTab, gBrowser.tabs.length]")]
+            ok["switches_to_an_open_tab"] = len(tabs) == 1 and tabs[0]["name"] == "Site zebra" and res["tab_row"][1] == [True, 1]
+
+            # a private window: no last pages
+            res["private"] = js_async("""(async () => {
+              const w = window.OpenBrowserWindow({ private: true });
+              await new Promise(r => w.addEventListener("load", r, { once: true }));
+              await new Promise(r => setTimeout(r, 2500));
+              w.gBrowser.selectedBrowser.loadURI(Services.io.newURI("about:home"), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+              await new Promise(r => setTimeout(r, 2000));
+              const d = w.gBrowser.selectedBrowser.contentDocument;
+              const out = { uri: w.gBrowser.selectedBrowser.currentURI.spec, field: !!d.getElementById("q"), cards: d.querySelectorAll(".card").length };
+              w.close();
+              done(out);
+            })().catch(e => done("error: " + e));""")
+            ok["private_shows_no_pages"] = res["private"] == {"uri": "about:home", "field": True, "cards": 0}
+
+            # 7. Settings → Home decides: no Shortcuts, no Recent activity, no Web Search
             load("about:home")
             js("Services.prefs.setBoolPref('browser.newtabpage.activity-stream.feeds.topsites', false);"
+               "Services.prefs.setBoolPref('browser.newtabpage.activity-stream.feeds.section.highlights', false);"
                "Services.prefs.setBoolPref('browser.newtabpage.activity-stream.showSearch', false);")
             time.sleep(0.8)
             s = state()
-            ok["settings_hide_both"] = not s["field"] and not s["sitesShown"] and not s["emptyLine"]
+            ok["settings_hide_both"] = not s["field"] and not s["sitesShown"] and not s["cards"] and not s["emptyLine"]
             js("Services.prefs.clearUserPref('browser.newtabpage.activity-stream.feeds.topsites');"
+               "Services.prefs.clearUserPref('browser.newtabpage.activity-stream.feeds.section.highlights');"
                "Services.prefs.clearUserPref('browser.newtabpage.activity-stream.showSearch');")
             time.sleep(0.8)
             ok["settings_show_again"] = state()["field"]

@@ -152,7 +152,10 @@ def main():
         "safe_site_isolated": str(res.get("top_remote_type", "")).startswith("webIsolated="),
         "firefox_pm_off": res["firefox_password_manager"] == {"remember": False, "autofill": False},
         "top_gets_its_logins": [x["id"] for x in t.get("logins", [])] == ["top-1"],
-        "only_summaries": all(set(x) <= {"id", "title", "username"} for x in t.get("logins", [])),
+        # what there is, never what it says
+        "only_summaries": all(set(x) == {"id", "title", "username", "hasPassword", "hasOtp", "hasPasskey", "signInWith"}
+                              and all(type(x[k]) is bool for k in ("hasPassword", "hasOtp", "hasPasskey"))
+                              for x in t.get("logins", [])),
         "script_focus_ignored": s is None,
         "frame_gets_its_own": f.get("origin", "").startswith("http://localhost:")
                               and [x["id"] for x in f.get("logins", [])] == ["frame-1"],

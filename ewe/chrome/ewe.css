@@ -1470,9 +1470,16 @@ menuitem.ewe-menu-note[disabled]:first-child {
 /* 2l. Downloads (EweDownloads.sys.mjs): a button in the bottom row while
  *     there are downloads to show, and its panel in the floating grammar */
 
-/* the button takes the blank that balances the row: the marks stay centred */
-#ewe-bottom:has(#ewe-dl:not([hidden]), #ewe-safe-btn) .ewe-btn-space {
+/* two buttons on each side of the marks; while this one is a third on the
+   right, a blank as wide stands on the left: the marks keep their place */
+#ewe-bottom .ewe-btn-space {
   display: none;
+}
+#ewe-bottom:has(#ewe-dl:not([hidden])) .ewe-btn-space {
+  display: block;
+}
+#ewe-bottom > :is(.ewe-ws-dots, #ewe-dl, #ewe-safe-btn, .ewe-ws-add) {
+  order: 1;
 }
 #ewe-dl {
   position: relative;
@@ -1711,6 +1718,14 @@ menuitem.ewe-menu-note[disabled]:first-child {
 }
 .ewe-safe-pop .row[selected] {
   background: var(--glass-hover);
+}
+/* (a site without an icon of its own gets Firefox's globe, in the text's
+   colour) */
+.ewe-safe-pop .ficon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  -moz-context-properties: fill;
+  fill: var(--text-muted);
 }
 .ewe-safe-pop .row .acts {
   visibility: hidden;

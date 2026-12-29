@@ -10,9 +10,9 @@ slowly enough to watch.
 
 Checks, with screenshots (the panel is a popup, which a headless screenshot
 does not catch: a copy of its content is drawn into the window for them):
-  - no button until there is a download; then it shows in the bottom row
-    where the blank was (the workspace marks keep their place), with a ring
-    while one runs
+  - no button until there is a download; then it shows in the bottom row,
+    before Safe's key (the workspace marks keep their place: a blank balances
+    the row on the left), with a ring while one runs
   - Firefox's "a download started" opens ewe's panel (not Firefox's, which
     hangs from a toolbar ewe does not have); Firefox's own button is never
     drawn
@@ -162,13 +162,14 @@ def main():
             js("window.focus();")
 
             s = res["before"] = js(STATE)
-            ok["no_button_before"] = not s["shown"] and "ewe-btn-space" in s["row"]
+            ok["no_button_before"] = not s["shown"] and "ewe-btn-space" not in s["row"]
 
             # 1. a slow download: the button, its ring, ewe's panel opening by itself
             get(base + "/slow.zip")
             s = res["running"] = until(lambda s: s["busy"] and s["rows"] and int(s["done"] or 100) < 100)
-            ok["button_in_row"] = s["shown"] and s["row"][-2:] == ["ewe-dl", "ewe-ws-add"] and "ewe-btn-space" not in s["row"]
-            ok["marks_keep_their_place"] = s["marks"][2] == res["before"]["marks"][2] and s["button"][2] == s["button"][3]
+            ok["button_in_row"] = s["shown"] and [r for r in s["row"] if r != "ewe-btn-space"][-3:] == ["ewe-dl", "ewe-safe-btn", "ewe-ws-add"] and "ewe-btn-space" in s["row"]
+            centre = lambda m: m[0] + m[2] / 2
+            ok["marks_keep_their_place"] = abs(centre(s["marks"]) - centre(res["before"]["marks"])) <= 1 and s["button"][2] == s["button"][3]
             ok["ring_while_running"] = s["busy"] and not s["indeterminate"] and 0 < 100 - int(s["done"]) < 100
             # Firefox opens its panel for the first download of a batch in the
             # active window; headless may have none, so then it is asked the

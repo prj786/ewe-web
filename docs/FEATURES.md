@@ -3,6 +3,102 @@
 `docs/REDESIGN.md` is the look. This file is how each feature is built, how
 it is tested, and what is next. Newest first.
 
+## 0.3.0-beta: a new home page, Safe as the account manager — 2026-12-29
+
+The owner: "its home page is messy. lets make it more beautifull. it should
+have search and webpage input similar to new tab. give it some kind of ewe
+logo and better card like latest websites … minimal compact and fancy", "icons
+on ctrl+t has some black weird big dot at the bottom left", and Safe "is not
+really working as password manager, like 1password … imagine you have auth
+with google for some page. 1password asks me use it. we have no that … we can
+make safe work in ewe web. as primary account manager".
+
+### The home page
+
+ewe's mark, a greeting and the day; the command bar's field; one line of the
+sites you visit most; the last pages as cards (one per site, tinted by the
+site's own icon). It fits one screen; a narrow page has two rows of sites and
+two cards across, a low one leaves the cards out.
+
+- **The field answers as Ctrl T does**: the first row is what Enter does (the
+  site the first letters complete, the address, or a search), then open tabs
+  (picking one switches to it and closes the empty tab), pages you know, the
+  engine's suggestions. Ctrl ↵ or a middle click opens a new tab.
+- **The cards** are history of the last two weeks: pages with a title that
+  were opened, not search results. None in a private window. "Remove from
+  this page" is Firefox's own blocked list, as for the sites.
+- **Settings → Home** decides, with Firefox's own switches: Web Search,
+  Shortcuts, and Recent activity (the cards).
+
+### Ctrl T: the dark dot on the icons
+
+Firefox cuts a notch out of a result's icon for the small badge it draws over
+it (a mask, bottom left), and ewe draws no badge: the notch showed the tile
+behind as a dark dot. `ewe.css` takes the mask off. Icons of sites are drawn at
+`icon-lg` inside their tile, with nothing cut.
+
+### Safe, as the account manager
+
+Needs Safe 0.7 for "sign in with"; passkeys, cards and codes work with the
+Safe before it.
+
+- **Sign in with Google (and the others).** Google, Apple, Microsoft, GitHub,
+  GitLab, Facebook, X, LinkedIn, Discord, Slack: a site's own button for one
+  of them is known by its words and where it leads
+  (`ewe/page/safe/providers.ts`). Signing in through one, Safe asks
+  "Remember that you sign in with Google?" and keeps which provider and which
+  account in the site's login. Next time Safe's list has "Sign in with
+  Google · you@…"; picking it presses the site's own button and, in Google's or
+  Microsoft's account chooser, that account. No password of the provider's is read, and
+  nothing is pressed that the person did not pick.
+- **One-time codes**: a code field gets the login's current code.
+- **Cards and addresses** in their own fields, from Safe. A card is filled only
+  on an https page and after Safe's own confirmation.
+- **Safe in the sidebar**: the key in the bottom row, or Ctrl ⇧ X. The logins
+  for the page in view, a search over all of them; a row signs in (or opens
+  its site), its buttons copy the username, the password or the code. Safe
+  does the copying, past the clipboard history, and clears it; the browser
+  never holds what was copied.
+- **Passkeys**: a site that asks for one gets "Save a passkey in Safe?", kept
+  in the login Safe has for that account; signing in offers it, from the
+  site's button or as a row under the username field. "Another device", a
+  security key, a site Safe has nothing for, a page inside another site's:
+  Firefox's own WebAuthn, unchanged.
+
+How the passkeys work: `EweSafeChild` puts stand-ins over
+`navigator.credentials.create` and `get` (and the three questions about them)
+in each secure page not inside another site's, before its scripts run; the
+code behind them loads on the first call. `EweSafePasskeys` takes the origin
+from the frame's principal, checks that the domain asked for is the page's
+own (and not a public suffix), and asks; only the page in view can ask, and a
+click counts after half a second and a move of the pointer. `ewe-web-core`
+(`passkey.rs`) writes the client data for that origin and checks that Safe's
+answer is for that domain. Safe signs; no private key comes here.
+
+What it costs: a page load with the stand-ins and without, 300 frames of an
+almost empty page, three turns each: 12 to 13 ms and 11 to 12 ms (medians, a
+debug engine). A page that never asks pays for five small functions.
+
+### Tests
+
+- `tests/home.py` 23: also the first row, completing a site, switching to an
+  open tab, the cards, none in a private window, small windows.
+- `tests/safe_sign_in_with.py` 10, `tests/safe_panel.py` 10, against a fake
+  Safe and stand-ins of the providers' pages on local addresses.
+- `tests/safe_passkeys.py` 10, against Safe's real daemon in a sandbox: the
+  page checks the attestation, the client data and the signature itself.
+
+Not tested: the real Google, Apple or Microsoft pages (they need somebody's
+account); their account choosers may change under us, and then the person
+picks the account by hand.
+
+### Packaging
+
+`tools/package.sh --engine-of v0.2.1-beta` makes a release from an earlier
+one's engine (the released package, its sha256 checked), when nothing the
+engine is built from has changed since that tag: `patches/`,
+`upstream.toml`, `mozconfig/`, `ewe/branding`. 0.3.0-beta is made that way.
+
 ## 0.2.1-beta: dragging in the sidebar, group labels, memory — 2026-12-05
 
 The owner's bug reports: "ewe-web drag and drop issues for split view,

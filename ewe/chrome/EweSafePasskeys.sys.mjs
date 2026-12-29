@@ -112,6 +112,9 @@ class PasskeyDialog {
   /** Ask; the answer is a button's or a row's action, null when it is
    * closed, replaced, aborted or out of time. */
   ask(actor, id, question, timeout) {
+    if (this.win.gBrowser.selectedBrowser !== actor.browser()) {
+      return Promise.resolve(null); // a tab out of view can't ask, nor take the place of one that does
+    }
     this.close();
     return new Promise(resolve => {
       const done = answer => {

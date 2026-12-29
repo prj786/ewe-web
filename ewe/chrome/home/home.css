@@ -264,8 +264,11 @@ img {
 
 /* ── the most visited: one line ───────────────────────────────────────── */
 
+/* a line that isn't full stands in the middle, as all else here */
 ol {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -275,8 +278,8 @@ li {
   min-width: 0;
 }
 
-#tiles {
-  grid-template-columns: repeat(8, 1fr);
+.tile {
+  flex: 0 0 calc(100% / var(--across, 8));
 }
 .tile a {
   display: flex;
@@ -339,9 +342,12 @@ li {
   font-size: var(--ewe-font-size-s);
   line-height: var(--ewe-line-height-s);
   font-weight: var(--ewe-font-weight-medium);
+  text-align: center;
+}
+.card {
+  flex: 0 0 calc((100% - (var(--across, 4) - 1) * var(--row-pad)) / var(--across, 4));
 }
 #cards {
-  grid-template-columns: repeat(4, 1fr);
   gap: var(--row-pad);
 }
 .card a {
@@ -480,10 +486,10 @@ li:hover > .remove,
 /* a narrow page (split view): two rows of sites, two cards across */
 @media (max-width: 640px) {
   #tiles {
-    grid-template-columns: repeat(4, 1fr);
+    --across: 4;
   }
   #cards {
-    grid-template-columns: repeat(2, 1fr);
+    --across: 2;
   }
 }
 /* a low one: the last pages give way */

@@ -4,8 +4,11 @@
 # other Arch an AppImage with the eep card that names it (RFC-010).
 #
 #   tools/package.sh [flavour]          flavour = mozconfig/<name>, default dev
+#   tools/package.sh --engine-of <tag>  the engine of an earlier release
 #
-# 1. `mach package` (in the build container): Firefox's own app folder
+# 1. `mach package` (in the build container): Firefox's own app folder. Or,
+#    with --engine-of, the app folder in that release's pacman package:
+#    refused when anything the engine is built from has changed since the tag
 # 2. that folder + ewe: the chrome, prefs and policies (tools/spike/install.sh),
 #    the sidecar (ewe-web-core); everything stripped of debug symbols
 # 3. an AppDir around it: AppRun, the launcher entry, the icons
@@ -25,6 +28,10 @@
 # (X.Y.Z-beta); the Gecko version is upstream.toml's.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
+engine_of=
+if [ "${1:-}" = --engine-of ]; then
+  engine_of=${2:?usage: package.sh --engine-of <tag>}; shift 2
+fi
 flavour=${1:-dev}
 APP=ewe-web
 NAME="ewe Web"
@@ -44,15 +51,37 @@ appdir=$work/AppDir
 lib=$appdir/usr/lib/$APP
 
 # 1. Firefox's app folder
-log "mach package ($flavour)"
-"$REPO/tools/build.sh" "$flavour" package >/dev/null
-tarball=$(ls -t "$obj"/dist/$APP-*.tar.* | head -1)
-[ -f "$tarball" ] || { echo "mach package left no tarball in $obj/dist" >&2; exit 1; }
-log "app folder from $(basename "$tarball")"
+if [ -n "$engine_of" ]; then
+  # what the engine is built from: with the working tree, not only commits
+  git -C "$REPO" diff --quiet "$engine_of" -- patches upstream.toml mozconfig ewe/branding ||
+    { echo "the engine's sources changed since $engine_of: build it (tools/build.sh)" >&2; exit 1; }
+  old=${engine_of#v}; old=$APP-${old//-/}-1-x86_64.pkg.tar.zst
+  engine=$ROOT/engine/$engine_of
+  mkdir -p "$engine"
+  for f in "$old" SHA256SUMS; do
+    [ -f "$engine/$f" ] || { curl -fsSL -o "$engine/$f.part" \
+      "https://github.com/$REPO_SLUG/releases/download/$engine_of/$f" && mv "$engine/$f.part" "$engine/$f"; }
+  done
+  (cd "$engine" && grep "  $old\$" SHA256SUMS | sha256sum -c --status) ||
+    { echo "$engine/$old is not the package $engine_of released" >&2; exit 1; }
+  log "app folder from $old"
+else
+  log "mach package ($flavour)"
+  "$REPO/tools/build.sh" "$flavour" package >/dev/null
+  tarball=$(ls -t "$obj"/dist/$APP-*.tar.* | head -1)
+  [ -f "$tarball" ] || { echo "mach package left no tarball in $obj/dist" >&2; exit 1; }
+  log "app folder from $(basename "$tarball")"
+fi
 
 # 2. + ewe
 rm -rf "$work"; mkdir -p "$appdir/usr/lib" "$out"
-tar -xf "$tarball" -C "$appdir/usr/lib"
+if [ -n "$engine_of" ]; then
+  # ewe's own parts of it (chrome, prefs, policies, sidecar) are all replaced
+  # below: install.sh copies over each and removes the chrome first
+  tar -xf "$engine/$old" -C "$appdir" "usr/lib/$APP"
+else
+  tar -xf "$tarball" -C "$appdir/usr/lib"
+fi
 [ -x "$lib/$APP" ] || { echo "no $APP binary in $tarball" >&2; exit 1; }
 "$REPO/tools/spike/install.sh" "$lib" >/dev/null
 (cd "$REPO/rust" && cargo build --release --quiet)
