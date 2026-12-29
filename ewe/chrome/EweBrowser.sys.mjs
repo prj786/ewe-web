@@ -34,6 +34,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   EwePeek: "resource://ewe/EwePeek.sys.mjs",
   EweHome: "resource://ewe/EweHome.sys.mjs",
   EweDownloads: "resource://ewe/EweDownloads.sys.mjs",
+  EweSafePanel: "resource://ewe/EweSafePanel.sys.mjs",
+  EweSafeSignIn: "resource://ewe/EweSafeSignIn.sys.mjs",
 });
 
 const SHEET = "resource://ewe/ewe.css";
@@ -251,6 +253,16 @@ function decorate(win) {
   } catch (e) {
     console.error("ewe: downloads", e);
   }
+  try {
+    lazy.EweSafePanel.decorate(win);
+  } catch (e) {
+    console.error("ewe: Safe's panel", e);
+  }
+  try {
+    lazy.EweSafeSignIn.decorate(win);
+  } catch (e) {
+    console.error("ewe: sign in with", e);
+  }
 }
 
 export const EweBrowser = {
@@ -339,14 +351,17 @@ export const EweBrowser = {
         esModuleURI: "resource://ewe/actors/EweSafeChild.sys.mjs",
         // The page script (ported from ewe-browser) starts in a frame when a
         // person first presses, types or focuses something there: all it does
-        // is listen to those. Until then a frame has no actor and no script,
+        // is listen to those. Until then a frame has no page script,
         // so the many frames nobody touches (ads, embeds) cost a page load
         // nothing. The listeners here sit before the window on an event's
         // way down, so the script's own, added now, still get this event.
         // A page with a password field (or a username-first sign-in) starts
         // it too: that is where Safe offers its logins before anyone asks
         // (DOM events Gecko sends whatever Firefox's own manager is doing).
+        // DOMWindowCreated is for passkeys: a page may ask for one from its
+        // first script on, so the stand-ins are there before it.
         events: {
+          DOMWindowCreated: {},
           pointerdown: { capture: true },
           keydown: { capture: true },
           focusin: { capture: true },

@@ -86,7 +86,8 @@ the 45 % of the workspace marks you are not in) and the toast's 5 seconds.
 | Site grid (shared) | Firefox's pinned tabs, 4 across, `control-xl` tall |
 | Workspace head, New tab | ewe's own (`#ewe-rows`): dot, name, "Clear" (shows with the pointer over the tabs; a 5 s Undo toast with its timer line) |
 | Tab rows | Firefox's vertical tabs, restyled: `control-lg` pills, 4 px apart; the close button 4 px inside the pill on every side |
-| Bottom row | ewe's own (`#ewe-bottom`): the ewe account (an Avatar with the first letter), library, workspace marks, + |
+| Bottom row | ewe's own (`#ewe-bottom`): the ewe account (an Avatar with the first letter), library, workspace marks, Safe (the key; Ctrl ⇧ X), + |
+| Home page (about:home, about:newtab) | ewe's own page (`ewe/chrome/home/`): ewe's mark, the greeting and the day; the command bar's field and list; a line of eight sites; four cards of the last pages, a band tinted by the site's icon over title, host and when. Everything is centred, a short line too |
 | Command bar (Ctrl T, the New tab row) | Firefox's URL bar as ewe's launcher (Super+D, `ewe/dotfiles/quickshell/Launcher.qml`), over the page in view: a `surface-raised` panel `panel-lg` wide, a fifth of the way down, no scrim; a 56 px search row with the glass and Esc; a line; 48 px rows with a 32 px icon tile, a name and a caption, Enter on the picked row; a footer on `surface-base` (Move, Open, Close), also under the bare field. No tab is made until something is picked: `browser.urlbar.openintab` opens it in a new one (a blank tab is reused). Esc clears what was typed, then closes; Ctrl T again closes too. Before typing it lists top sites |
 | Split view (Ctrl ⇧ S) | Firefox's own split view; the page becomes two panes, each raised like the page, the selected one with a `border-strong` edge; the pair is one quiet pill in the sidebar. The key opens Firefox's tab picker as the second pane; pressed again it goes back to one page (`docs/FEATURES.md`) |
 | Peek (Alt-click a link) | a real tab drawn as a raised card over its page, the page dimmed by `scrim` under it; three Icon buttons (lg) beside its top corner; no row of its own in the sidebar (`docs/FEATURES.md`) |
@@ -94,12 +95,13 @@ the 45 % of the workspace marks you are not in) and the toast's 5 seconds.
 | Compact (Ctrl B) | the page slides over the sidebar and keeps its 8 px on the left; the sidebar under it is hidden (`visibility`, after its fade), so nothing shows through the gap; the left edge brings it back, and so does Ctrl L, for as long as the address is being typed; `ewe.sidebar.compactReveal` = `slide` (default) or `resize` |
 | Menus, tab preview, find bar | Firefox's own, filled from ewe through its tokens (161's names: `--toolbar-background-color`, `--panel-*`, `--popup-*`, `--button-border-radius`, …) |
 | Firefox's prompts (location, camera, add-on installs) | Firefox's own panel; with no toolbar to hang from, it drops from the address's glyph (`PopupNotifications._getVisibleAnchorElement`) |
-| Safe's list and save prompt | ewe's own content in Firefox's panel surface; the design system's Buttons, the main one on the right |
+| Safe's list, panel, save and passkey prompts | ewe's own content in Firefox's panel surface; the design system's Buttons, the main one on the right |
 
 ## Keys (ewe's win over Firefox's — owner, 2026-12-03)
 
 Alt 1–9 workspace · Ctrl T command bar (⇧ ↵ in it: open beside the page) ·
 Ctrl L (and Alt D) address · Ctrl ⇧ S split view · Ctrl B compact ·
+Ctrl ⇧ X Safe ·
 Alt-click a link: Peek (Esc closes it). Firefox's own bindings for these are
 turned off; its bookmarks and history are in the library menu.
 

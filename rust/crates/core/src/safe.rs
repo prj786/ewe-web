@@ -53,6 +53,24 @@ pub fn fits(page: &str, saved: &str) -> bool {
     port_ok && related(&ph, &sh)
 }
 
+/// A login as the browser's lists show it: never a secret.
+pub fn row(item: &Value, url: Option<&str>) -> Value {
+    let mut row = json!({
+        "id": item.get("id"), "title": item.get("title"), "username": item.get("username"),
+        // {"provider": "google", "name": "Google"}: the account this login
+        // goes through; null for most, and from a Safe before 0.7
+        "signInWith": item.get("sign_in_with").filter(|v| v.is_object()),
+        // a Safe that doesn't say has one
+        "hasPassword": item.get("has_password").and_then(Value::as_bool).unwrap_or(true),
+        "hasOtp": item.get("has_otp").and_then(Value::as_bool).unwrap_or(false),
+        "hasPasskey": item.get("passkey").is_some_and(|p| p.is_object()),
+    });
+    if let Some(url) = url {
+        row["url"] = json!(url);
+    }
+    row
+}
+
 /// The logins for `origin`, best first (exact host before related).
 pub fn logins_for(origin: &str, list: &Value) -> Value {
     Value::Array(logins_ranked(origin, list).into_iter().map(|(v, _)| v).collect())
@@ -79,9 +97,7 @@ pub fn logins_ranked(origin: &str, list: &Value) -> Vec<(Value, bool)> {
             }
         }
         if let Some(rank) = best {
-            out.push((rank, json!({
-                "id": item.get("id"), "title": item.get("title"), "username": item.get("username"),
-            })));
+            out.push((rank, row(item, None)));
         }
     }
     out.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| {
@@ -157,15 +173,16 @@ mod tests {
     #[test]
     fn listing_has_no_secrets_and_ranks_exact_first() {
         let list = json!({"items": [
-            {"id": "a", "kind": "login", "title": "Sub", "username": "z", "urls": ["https://login.example.com"], "has_password": true},
+            {"id": "a", "kind": "login", "title": "Sub", "username": "z", "urls": ["https://login.example.com"],
+             "has_password": false, "has_otp": true, "sign_in_with": {"provider": "google", "name": "Google"}},
             {"id": "b", "kind": "login", "title": "Main", "username": "y", "urls": ["https://example.com"], "has_password": true},
             {"id": "c", "kind": "note", "title": "Note", "username": "", "urls": ["https://example.com"]},
             {"id": "d", "kind": "login", "title": "Other", "username": "x", "urls": ["https://other.org"]}
         ]});
         let got = logins_for("https://example.com", &list);
         assert_eq!(got, json!([
-            {"id": "b", "title": "Main", "username": "y"},
-            {"id": "a", "title": "Sub", "username": "z"}
+            {"id": "b", "title": "Main", "username": "y", "signInWith": null, "hasPassword": true, "hasOtp": false, "hasPasskey": false},
+            {"id": "a", "title": "Sub", "username": "z", "signInWith": {"provider": "google", "name": "Google"}, "hasPassword": false, "hasOtp": true, "hasPasskey": false}
         ]));
     }
 }

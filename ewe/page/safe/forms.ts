@@ -15,7 +15,7 @@ const CARD_CODE_HINT = /\bcvc|\bcvv|\bcsc\b|\bcvn\b|security.?code|card.?verific
 const CARD_CODE_WORD = /\b(cvc|cvv|csc|cvn|cvc2|cvv2)\b/i
 
 const hints = (el: HTMLInputElement): string =>
-  [el.name, el.id, el.autocomplete, el.placeholder, el.getAttribute('aria-label') ?? ''].join(' ')
+  [el.name, el.id, el.getAttribute('autocomplete') ?? '', el.placeholder, el.getAttribute('aria-label') ?? ''].join(' ')
 
 export function scopeOf(el: HTMLInputElement): ParentNode {
   return el.form ?? el.ownerDocument
@@ -31,8 +31,10 @@ export function passwordsIn(scope: ParentNode, visible: Visible): HTMLInputEleme
   return inputsIn(scope, visible).filter((el) => el.type === 'password' && !isCardCodeField(el))
 }
 
+// the attribute, not the `autocomplete` property: Firefox's is empty for the
+// values it doesn't use itself, `one-time-code` among them
 function autocompleteHas(el: HTMLInputElement, token: string): boolean {
-  return el.autocomplete.split(/\s+/).includes(token)
+  return tokensOf(el).includes(token)
 }
 
 function tokensOf(el: Element): string[] {

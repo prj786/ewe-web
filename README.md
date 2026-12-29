@@ -7,7 +7,7 @@ is the successor of the Electron-based
 The plan and the reasons are RFC-013 in the ewe repo
 (`docs/RFC-013-browser-engine.md`).
 
-**Status: 0.2.0-beta** (Gecko 161.0.1), ewe's browser since ewe 0.54.
+**Status: 0.3.0-beta** (Gecko 161.0.1), ewe's browser since ewe 0.54.
 `docs/PHASE0.md` has the gates and what was measured, `docs/FEATURES.md`
 what has been built since.
 
@@ -54,8 +54,9 @@ ewe/chrome/          the window: EweBrowser.sys.mjs (theme, windows, start-up),
                      EweRemote (workspaces, ewe Share), EweSplit (split view,
                      by dragging), EwePeek, ewe.css + tokens.css, EwePages +
                      pages.css (Firefox's own pages), EweHome + home/ (the home
-                     page), EweDownloads, EweSafeList + EweSafePrompt + actors/
-                     (Safe)
+                     page), EweDownloads, EweSafe* + actors/ (Safe: the list
+                     under a field, the sidebar's panel, "sign in with",
+                     passkeys, the save prompt)
 ewe/prefs/           ewe Web's defaults and policies
 rust/                ewe-web-core (MPL-2.0)
 mozconfig/           build configurations: dev, ci, release (PGO + LTO)
@@ -77,6 +78,7 @@ tools/prepare.sh                 # download, check sha256 + Mozilla's signature,
 tools/build.sh dev               # ./mach build in the container (about 50 min on 8 cores; minutes with sccache)
 (cd rust && cargo test && cargo build --release)
 tools/package.sh                 # the pacman package, the AppImage + ewe-web.eep in ~/.cache/ewe-browser-next/package
+tools/package.sh --engine-of v0.2.1-beta   # the same from an earlier release's engine, when it hasn't changed
 tools/release.sh                 # the fast build: PGO + LTO, as Arch and Zen build (two builds, about 2 h)
 tools/try.sh                     # open the dev build on this desktop, its own profile
 ```
@@ -101,7 +103,9 @@ python3 tests/tab_drag.py <binary> <out> [dark|light]   # dragging pairs, groups
 python3 tests/groups.py <binary> <out> [dark|light]     # a group's label: a small box, its hover too
 python3 tests/pages.py <binary> <out> [dark|light]      # the user agent; Settings in ewe's look; the layout and memory defaults
 python3 tests/window.py <binary> <out> [dark|light]     # fullscreen, dragging, panels, the ewe account
-python3 tests/safe_fill.py <binary>; python3 tests/safe_save.py <binary>
+python3 tests/safe_fill.py <binary>; python3 tests/safe_save.py <binary>; python3 tests/safe_suggest.py <binary>
+python3 tests/safe_sign_in_with.py <binary>; python3 tests/safe_panel.py <binary>   # "sign in with", codes; the panel, cards, addresses
+python3 tests/safe_passkeys.py <binary> <folder with ewe-safe and ewe-safed>        # passkeys, with Safe's real daemon in a sandbox
 ```
 
 Phase 0's own:

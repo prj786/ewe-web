@@ -13,9 +13,11 @@
 
 mod account;
 mod capture;
+mod passkey;
 mod remote;
 mod safe;
 mod theme;
+mod wallet;
 
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
@@ -39,16 +41,8 @@ fn safe_ok(v: &Value) -> bool {
 /// Safe's state for the inline list: not set up, locked, unreachable, or the
 /// logins that fit this origin (summaries only).
 fn safe_menu(origin: &str) -> Value {
-    let status = safe_client::call("status", json!({}), safe_client::FAST);
-    if !safe_ok(&status) {
-        let state = if status.get("error") == Some(&json!("not-set-up")) { "not-set-up" } else { "unavailable" };
+    if let Err(state) = safe_open_state() {
         return json!({ "state": state, "logins": [] });
-    }
-    if status.get("set_up") == Some(&json!(false)) {
-        return json!({ "state": "not-set-up", "logins": [] });
-    }
-    if status.get("locked") == Some(&json!(true)) {
-        return json!({ "state": "locked", "logins": [] });
     }
     let list = safe_client::call("list", json!({ "kind": "login" }), safe_client::FAST);
     if !safe_ok(&list) {
@@ -58,6 +52,132 @@ fn safe_menu(origin: &str) -> Value {
     let logins = safe::logins_for(origin, &list);
     let state = if logins.as_array().is_some_and(|a| a.is_empty()) { "empty" } else { "ready" };
     json!({ "state": state, "logins": logins })
+}
+
+/// Is Safe there and open? If not: "not-set-up", "locked" or "unavailable".
+fn safe_open_state() -> Result<(), &'static str> {
+    let status = safe_client::call("status", json!({}), safe_client::FAST);
+    if !safe_ok(&status) {
+        return Err(if status.get("error") == Some(&json!("not-set-up")) { "not-set-up" } else { "unavailable" });
+    }
+    if status.get("set_up") == Some(&json!(false)) {
+        return Err("not-set-up");
+    }
+    if status.get("locked") == Some(&json!(true)) {
+        return Err("locked");
+    }
+    Ok(())
+}
+
+/// The cards or addresses a page's field may take (names only).
+fn safe_wallet(origin: &str, kind: &str) -> Value {
+    let none = |state: &str| json!({ "state": state, "items": [] });
+    let Some(kind) = wallet::kind(kind).filter(|_| safe::origin_parts(origin).is_some()) else {
+        return none("empty");
+    };
+    if kind == "card" && !wallet::card_origin_ok(origin) {
+        return none("insecure");
+    }
+    if let Err(state) = safe_open_state() {
+        return none(state);
+    }
+    let list = safe_client::call("list", json!({ "kind": kind }), safe_client::FAST);
+    if !safe_ok(&list) {
+        return none(if list.get("error") == Some(&json!("locked")) { "locked" } else { "unavailable" });
+    }
+    let rows = wallet::rows(kind, &list);
+    json!({ "state": if rows.is_empty() { "empty" } else { "ready" }, "items": rows })
+}
+
+/// One card's or address's values, for one fill. Safe may want the password
+/// again before it gives a card (`[safe] confirm_cards`): its own prompt asks,
+/// naming the card and the site, and this waits for it.
+fn safe_wallet_fill(origin: &str, kind: &str, id: &str) -> Value {
+    let refuse = |message: &str| json!({ "ok": false, "message": message });
+    let Some(kind) = wallet::kind(kind).filter(|_| safe::origin_parts(origin).is_some()) else {
+        return refuse("Not a web page.");
+    };
+    if kind == "card" && !wallet::card_origin_ok(origin) {
+        return refuse("Safe fills cards only on secure (https) pages.");
+    }
+    let ask = || safe_client::call("fields", json!({ "item_id": id }), safe_client::FAST);
+    let mut reply = ask();
+    if reply.get("error") == Some(&json!("confirm-needed")) {
+        let list = safe_client::call("list", json!({ "kind": kind }), safe_client::FAST);
+        let rows = wallet::rows(kind, &list);
+        let Some(title) = rows.iter().find(|r| r["id"] == json!(id)).and_then(|r| r["title"].as_str()) else {
+            return refuse("That card is not in Safe any more.");
+        };
+        let reason = format!("Fill {title} on {}", safe::display_host(origin));
+        let confirmed = std::process::Command::new(tool("EWE_SAFE_BIN", "ewe-safe"))
+            .args(["confirm", "--ask", "--reason", &reason])
+            .output()
+            .ok()
+            .and_then(|out| serde_json::from_slice::<Value>(&out.stdout).ok())
+            .is_some_and(|v| safe_ok(&v));
+        if !confirmed {
+            return refuse("Safe did not fill the card.");
+        }
+        reply = ask();
+    }
+    if !safe_ok(&reply) {
+        return json!({ "ok": false, "error": reply.get("error"), "message": reply.get("message") });
+    }
+    match wallet::fill(kind, &reply) {
+        Some(fill) => json!({ "ok": true, "fill": fill }),
+        None => refuse("Safe has nothing to fill there."),
+    }
+}
+
+/// The passkeys Safe has for a site, those its `options` allow.
+fn safe_passkeys(rp_id: &str, options: &Value) -> Value {
+    if let Err(state) = safe_open_state() {
+        return json!({ "state": state, "passkeys": [] });
+    }
+    let mut args = json!({ "rp_id": rp_id });
+    match passkey::allowed(options) {
+        Ok(allow) if !allow.is_empty() => args["allow"] = json!(allow),
+        Ok(_) => {}
+        Err(_) => return json!({ "state": "ready", "passkeys": [] }),
+    }
+    let reply = safe_client::call("passkey-list", args, safe_client::FAST);
+    json!({ "state": "ready", "passkeys": passkey::rows(&reply, rp_id) })
+}
+
+/// Make a passkey, on this account's login when Safe has one.
+fn safe_passkey_create(origin: &str, rp_id: &str, options: &Value) -> Result<Value, passkey::Refused> {
+    let username = options.pointer("/user/name").and_then(Value::as_str).unwrap_or("");
+    let list = safe_client::call("list", json!({ "kind": "login" }), safe_client::FAST);
+    let home = passkey::home_for(origin, &list, username);
+    let (args, client) = passkey::create_args(origin, rp_id, options, home.as_deref())?;
+    let reply = safe_client::call("passkey-create", args, safe_client::SLOW);
+    Ok(json!({ "ok": true, "credential": passkey::registration(&reply, &client, rp_id, options)? }))
+}
+
+/// Sign in with a passkey.
+fn safe_passkey_get(origin: &str, rp_id: &str, options: &Value, credential: &str) -> Result<Value, passkey::Refused> {
+    let (args, client) = passkey::get_args(origin, rp_id, options, credential)?;
+    let reply = safe_client::call("passkey-get", args, safe_client::FAST);
+    Ok(json!({ "ok": true, "credential": passkey::assertion(&reply, &client, rp_id, credential)? }))
+}
+
+/// What the Safe panel shows: this page's logins, or what a search finds.
+fn safe_panel(origin: Option<&str>, query: &str) -> Value {
+    let none = |state: &str| json!({ "state": state, "site": [], "found": [] });
+    if let Err(state) = safe_open_state() {
+        return none(state);
+    }
+    let query = query.trim();
+    let (verb, args) = if query.is_empty() { ("list", json!({ "kind": "login" })) } else { ("search", json!({ "text": query })) };
+    let list = safe_client::call(verb, args, safe_client::FAST);
+    if !safe_ok(&list) {
+        return none(if list.get("error") == Some(&json!("locked")) { "locked" } else { "unavailable" });
+    }
+    if query.is_empty() {
+        let site = origin.map(|o| safe::logins_for(o, &list)).unwrap_or(json!([]));
+        return json!({ "state": "ready", "site": site, "found": [] });
+    }
+    json!({ "state": "ready", "site": [], "found": wallet::found(&list) })
 }
 
 /// A login's secret for a fill. Refused unless the login fits `origin` (the
@@ -114,6 +234,7 @@ fn safe_generate(origin: &str) -> Value {
         kind: capture::Kind::Signup,
         username: String::new(),
         password: password.to_string(),
+        sign_in_with: None,
         decision: None,
         at: std::time::Instant::now(),
     });
@@ -160,6 +281,10 @@ fn safe_decide(mut c: capture::Capture) -> Value {
         return json!({ "mode": "none", "why": "list-failed" });
     }
     let ranked = safe::logins_ranked(&c.origin, &list);
+    if let Some(provider) = c.sign_in_with.clone() {
+        let decision = capture::decide_sign_in(&provider, &c.username, &ranked);
+        return offer(c, decision, &host);
+    }
     let mut candidates = Vec::new();
     for (login, exact) in capture::to_check(&c.username, &ranked, c.kind) {
         let id = login["id"].as_str().unwrap_or("").to_string();
@@ -177,13 +302,18 @@ fn safe_decide(mut c: capture::Capture) -> Value {
         });
     }
     let decision = capture::decide(&c.username, &candidates, c.kind);
+    offer(c, decision, &host)
+}
+
+/// The window's prompt for a decision; the capture stays here until settled.
+fn offer(mut c: capture::Capture, decision: capture::Decision, host: &str) -> Value {
     if decision == capture::Decision::None {
         return json!({ "mode": "none", "why": "already-saved" });
     }
     c.decision = Some(decision);
     let id = captures().put(c);
     let c = captures().take(&id).expect("just put");
-    let prompt = capture::prompt_json(&id, &c, &host, false);
+    let prompt = capture::prompt_json(&id, &c, host, false);
     captures().put_back(&id, c);
     prompt
 }
@@ -205,7 +335,11 @@ fn safe_settle(prompt_id: &str, action: &str) -> Value {
             json!({ "ok": true, "next": safe_decide(c) })
         }
         ("save", Some(capture::Decision::Save)) => {
-            let mut args = json!({ "kind": "login", "title": host, "url": [c.origin], "password_value": c.password });
+            let mut args = json!({ "kind": "login", "title": host, "url": [c.origin] });
+            match c.sign_in_with.as_deref() {
+                Some(p) => args["sign_in_with"] = json!(capture::provider_name(p)),
+                None => args["password_value"] = json!(c.password),
+            }
             if !c.username.is_empty() {
                 args["username"] = json!(c.username);
             }
@@ -217,9 +351,13 @@ fn safe_settle(prompt_id: &str, action: &str) -> Value {
             }
         }
         ("update", Some(capture::Decision::Update { id, .. })) => {
-            let reply = safe_client::call("edit", json!({ "id": id, "password_value": c.password }), safe_client::SLOW);
+            let (args, done) = match c.sign_in_with.as_deref() {
+                Some(p) => (json!({ "id": id, "sign_in_with": capture::provider_name(p) }), "Saved to Safe"),
+                None => (json!({ "id": id, "password_value": c.password }), "Password updated in Safe"),
+            };
+            let reply = safe_client::call("edit", args, safe_client::SLOW);
             if safe_ok(&reply) {
-                json!({ "ok": true, "message": "Password updated in Safe" })
+                json!({ "ok": true, "message": done })
             } else {
                 json!({ "ok": false, "message": reply.get("message").cloned().unwrap_or(json!("Safe could not update the login.")) })
             }
@@ -252,6 +390,48 @@ fn handle(op: &str, args: &Value, theme_now: &Mutex<Option<Value>>) -> Result<Va
             }
             Ok(json!({ "ok": true, "logins": safe::logins_for(origin, &list) }))
         }
+        // Passkeys. `origin` and `rpId` come from the browser's parent
+        // process, which checked one against the other; `options` are the
+        // page's, checked here.
+        "safe.state" => Ok(json!({ "state": safe_open_state().err().unwrap_or("ready") })),
+        "safe.passkeys" => Ok(safe_passkeys(s("rpId").ok_or("rpId missing")?, args.get("options").unwrap_or(&Value::Null))),
+        "safe.passkey_create" => {
+            let (origin, rp) = (s("origin").ok_or("origin missing")?, s("rpId").ok_or("rpId missing")?);
+            Ok(safe_passkey_create(origin, rp, args.get("options").unwrap_or(&Value::Null)).unwrap_or_else(passkey::refused))
+        }
+        "safe.passkey_get" => {
+            let (origin, rp) = (s("origin").ok_or("origin missing")?, s("rpId").ok_or("rpId missing")?);
+            let id = s("credentialId").ok_or("credentialId missing")?;
+            Ok(safe_passkey_get(origin, rp, args.get("options").unwrap_or(&Value::Null), id).unwrap_or_else(passkey::refused))
+        }
+        "safe.wallet" => Ok(safe_wallet(s("origin").ok_or("origin missing")?, s("kind").unwrap_or(""))),
+        "safe.wallet_fill" => Ok(safe_wallet_fill(
+            s("origin").ok_or("origin missing")?,
+            s("kind").unwrap_or(""),
+            s("id").ok_or("id missing")?,
+        )),
+        // The Safe panel (the person's own, in the sidebar; no page is
+        // involved). A copy is Safe's: it puts the value on the clipboard
+        // itself, keeps it out of the clipboard's history and clears it
+        // later. The value never comes here.
+        "safe.panel" => Ok(safe_panel(s("origin"), s("query").unwrap_or(""))),
+        "safe.copy" => {
+            let field = s("field").filter(|f| ["username", "password", "otp"].contains(f)).ok_or("bad field")?;
+            let reply = safe_client::call(
+                "copy",
+                json!({
+                    "id": s("id").ok_or("id missing")?,
+                    "field": field,
+                    "wayland_display": std::env::var("WAYLAND_DISPLAY").ok(),
+                }),
+                safe_client::FAST,
+            );
+            Ok(json!({
+                "ok": safe_ok(&reply), "error": reply.get("error"), "message": reply.get("message"),
+                "clearedAfter": reply.get("cleared_after"),
+            }))
+        }
+        "safe.lock" => Ok(json!({ "ok": safe_ok(&safe_client::call("lock", json!({}), safe_client::FAST)) })),
         "safe.menu" => Ok(safe_menu(s("origin").ok_or("origin missing")?)),
         "safe.reveal" => safe_reveal(
             s("origin").ok_or("origin missing")?,
@@ -278,6 +458,25 @@ fn handle(op: &str, args: &Value, theme_now: &Mutex<Option<Value>>) -> Result<Va
                 kind: capture::Kind::parse(s("kind").unwrap_or("login")),
                 username: s("username").unwrap_or("").to_string(),
                 password: password.to_string(),
+                sign_in_with: None,
+                decision: None,
+                at: std::time::Instant::now(),
+            }))
+        }
+        // The person signed in here with Google (or another account), and it
+        // worked: offer to remember that. No password is involved.
+        "safe.capture_sign_in" => {
+            let origin = s("origin").ok_or("origin missing")?;
+            let provider = s("provider").ok_or("provider missing")?;
+            if safe::origin_parts(origin).is_none() || capture::provider_name(provider).is_none() {
+                return Ok(json!({ "mode": "none", "why": "bad-request" }));
+            }
+            Ok(safe_decide(capture::Capture {
+                origin: origin.to_string(),
+                kind: capture::Kind::Login,
+                username: s("username").unwrap_or("").trim().chars().take(1024).collect(),
+                password: String::new(),
+                sign_in_with: Some(provider.to_string()),
                 decision: None,
                 at: std::time::Instant::now(),
             }))

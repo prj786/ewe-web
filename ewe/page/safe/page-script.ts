@@ -8,32 +8,41 @@ export interface PageBridge {
 type Json = Record<string, unknown>
 type Native = (this: unknown, ...args: unknown[]) => unknown
 
-export function pageScript(bridge: PageBridge): void {
+/** Firefox's own functions, as they were before Safe stood in front. */
+export type Natives = Partial<Record<Name, Native>>
+export type Name =
+  | 'create'
+  | 'get'
+  | 'isUserVerifyingPlatformAuthenticatorAvailable'
+  | 'isConditionalMediationAvailable'
+  | 'getClientCapabilities'
+
+/** What the page's calls go to instead. */
+export function pageScript(bridge: PageBridge, natives: Natives): Record<Name, Native> | null {
   const w = window
   const creds = w.navigator.credentials as CredentialsContainer | undefined
   const PKC = w.PublicKeyCredential as typeof PublicKeyCredential | undefined
-  if (creds === undefined || typeof PKC !== 'function' || !w.isSecureContext) return
+  if (creds === undefined || typeof PKC !== 'function' || !w.isSecureContext) return null
   const apply = Reflect.apply
   const take = (target: object, key: string): Native | undefined => {
     const value: unknown = Reflect.get(target, key)
     return typeof value === 'function' ? (value as Native) : undefined
   }
   const call = (fn: Native, self: unknown, args: unknown[]): unknown => apply(fn, self, args)
-  const nativeCreate = take(creds, 'create')
-  const nativeGet = take(creds, 'get')
-  const nativeUvpaa = take(PKC, 'isUserVerifyingPlatformAuthenticatorAvailable')
-  const nativeCma = take(PKC, 'isConditionalMediationAvailable')
-  const nativeCaps = take(PKC, 'getClientCapabilities')
+  const nativeCreate = natives.create
+  const nativeGet = natives.get
+  const nativeUvpaa = natives.isUserVerifyingPlatformAuthenticatorAvailable
+  const nativeCma = natives.isConditionalMediationAvailable
+  const nativeCaps = natives.getClientCapabilities
   const isViewNative = take(w.ArrayBuffer, 'isView')
   const toTag = take(Object.prototype, 'toString')
-  if (nativeCreate === undefined || nativeGet === undefined || toTag === undefined) return
+  if (nativeCreate === undefined || nativeGet === undefined || toTag === undefined) return null
   const createNative: Native = nativeCreate
   const getNative: Native = nativeGet
   const tagOf: Native = toTag
   const AttestationProto: unknown = w.AuthenticatorAttestationResponse.prototype
   const AssertionProto: unknown = w.AuthenticatorAssertionResponse.prototype
   const CredentialProto: unknown = PKC.prototype
-  const defineProperty = Object.defineProperty
   const setProto = Object.setPrototypeOf
   const arrayFrom = Array.from
   const isArray = Array.isArray
@@ -210,7 +219,7 @@ export function pageScript(bridge: PageBridge): void {
 
   const abortReason = (signal: AbortSignal): Error => {
     const reason: unknown = signal.reason
-    return reason instanceof Error
+    return reason instanceof w.Error
       ? reason
       : new Exception('The operation was aborted.', 'AbortError')
   }
@@ -230,7 +239,11 @@ export function pageScript(bridge: PageBridge): void {
         },
         (error: unknown) => {
           signal.removeEventListener('abort', onAbort)
-          reject(error instanceof Error ? error : new Exception(REFUSED, 'NotAllowedError'))
+          reject(
+            error instanceof Error || error instanceof w.Error
+              ? error
+              : new Exception(REFUSED, 'NotAllowedError'),
+          )
         },
       )
     })
@@ -333,16 +346,18 @@ export function pageScript(bridge: PageBridge): void {
     }
   }
 
-  const install = (target: object, key: string, value: unknown) => {
-    defineProperty(target, key, { value, writable: true, configurable: true, enumerable: false })
+  // the page gets promises of its own
+  const own =
+    (fn: (options?: never) => Promise<unknown>): Native =>
+    (options: unknown) =>
+      new PromiseCtor<unknown>((resolve, reject) => {
+        fn(options as never).then(resolve, reject)
+      })
+  return {
+    create: own(create),
+    get: own(get),
+    isUserVerifyingPlatformAuthenticatorAvailable: own(isUserVerifyingPlatformAuthenticatorAvailable),
+    isConditionalMediationAvailable: own(isConditionalMediationAvailable),
+    getClientCapabilities: own(getClientCapabilities),
   }
-  install(creds, 'create', create)
-  install(creds, 'get', get)
-  install(
-    PKC,
-    'isUserVerifyingPlatformAuthenticatorAvailable',
-    isUserVerifyingPlatformAuthenticatorAvailable,
-  )
-  install(PKC, 'isConditionalMediationAvailable', isConditionalMediationAvailable)
-  install(PKC, 'getClientCapabilities', getClientCapabilities)
 }

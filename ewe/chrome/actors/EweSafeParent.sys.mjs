@@ -14,7 +14,9 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   EweCore: "resource://ewe/EweCore.sys.mjs",
   EweSafeList: "resource://ewe/EweSafeList.sys.mjs",
+  EweSafePasskeys: "resource://ewe/EweSafePasskeys.sys.mjs",
   EweSafePrompt: "resource://ewe/EweSafePrompt.sys.mjs",
+  EweSafeSignIn: "resource://ewe/EweSafeSignIn.sys.mjs",
 });
 
 // Usernames typed on a username-only step (multi-step sign-ins), kept per
@@ -47,14 +49,16 @@ function markHighValue(origin, type) {
 }
 
 // What the page script may do (ewe-browser's SafePageState): fill, the list
-// on focus (and by itself on a sign-in form), and captures for the save
-// prompt; cards and addresses next.
-const PAGE_STATE = { enabled: true, suggest: true, capture: true, cards: false, addresses: false };
+// on focus (and by itself on a sign-in form), captures for the save prompt,
+// and cards and addresses in their own fields.
+const PAGE_STATE = { enabled: true, suggest: true, capture: true, cards: true, addresses: true };
 
 export const EweSafe = {
   /** the last list opened (tests read it; never logged) */
   lastOffer: null,
   highValueCount: 0,
+  /** the domains Safe has a login for, as of the last time it was read */
+  domains: new Set(),
 
   /** Mark every site that has a Safe login (at start, and after Safe changes). */
   async syncHighValue() {
@@ -63,6 +67,7 @@ export const EweSafe = {
       return 0;
     }
     let n = 0;
+    this.domains = new Set(r.origins.map(origin => this.baseDomain(origin)));
     for (const origin of r.origins) {
       n += markHighValue(origin, "highValueHasSavedLogin") ? 1 : 0;
     }
@@ -71,6 +76,23 @@ export const EweSafe = {
   },
 
   markHighValue,
+
+  /** "https://accounts.example.co.uk" → "example.co.uk"; an address and
+   * localhost are their own. */
+  baseDomain(origin) {
+    const host = new URL(origin).hostname;
+    try {
+      return Services.eTLD.getBaseDomainFromHost(host);
+    } catch {
+      return host;
+    }
+  },
+
+  /** Is there a login for this site or another host of its domain? A hint for
+   * where to look: what is offered there Safe decides. */
+  known(origin) {
+    return this.knownSite(origin) || this.domains.has(this.baseDomain(origin));
+  },
 
   /** Did Safe have a login for this site the last time it was open? (The
    * high-value mark syncHighValue sets: Safe locked, the list can still say
@@ -109,7 +131,7 @@ export class EweSafeParent extends JSWindowActorParent {
       return null;
     }
     if (msg.name === "ewe:safe-passkey") {
-      return { native: true }; // passkeys: next slice (S3); the page keeps its own WebAuthn
+      return lazy.EweSafePasskeys.handle(this, origin, msg.data);
     }
     if (msg.name !== "ewe:safe-page") {
       return null;
@@ -123,10 +145,18 @@ export class EweSafeParent extends JSWindowActorParent {
       case "state":
         return PAGE_STATE;
       case "open":
+        if (!["login", "new-password", "otp"].includes(req.kind)) {
+          return null;
+        }
         if (req.trigger === "click" || req.trigger === "key") {
           markHighValue(origin, "highValueIsLoggedIn"); // a sign-in is starting here
         }
         await list()?.open(this, origin, req);
+        return null;
+      case "wallet":
+        if (req.kind === "card" || req.kind === "address") {
+          await list()?.open(this, origin, { kind: req.kind, field: req.kind, rect: req.rect, trigger: req.trigger });
+        }
         return null;
       case "move":
         list()?.move(this, req.rect ?? null);
@@ -149,8 +179,15 @@ export class EweSafeParent extends JSWindowActorParent {
       case "username": {
         const key = `${this.browsingContext.top.browserId} ${new URL(origin).host}`;
         stepUsernames.set(key, { username: String(req.username ?? "").slice(0, 1024), at: Date.now() });
+        lazy.EweSafeSignIn.account(this, origin, req.username); // typed on Google's own page
         return null;
       }
+      case "provider":
+        lazy.EweSafeSignIn.began(this, String(req.provider ?? ""));
+        return null;
+      case "account":
+        lazy.EweSafeSignIn.account(this, origin, req.account);
+        return null;
       case "submit": {
         // the page's own capture beats the draft of a password Safe made
         const browser = this.browser();
@@ -172,7 +209,6 @@ export class EweSafeParent extends JSWindowActorParent {
         return null;
       }
       default:
-        // wallet (cards, addresses) arrives with the next slice
         return null;
     }
   }
@@ -211,6 +247,7 @@ export class EweSafeParent extends JSWindowActorParent {
   }
 
   didDestroy() {
+    lazy.EweSafePasskeys.forget(this);
     try {
       const win = this.browser()?.ownerDocument?.defaultView;
       if (win) {

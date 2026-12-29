@@ -26,8 +26,8 @@ import {
   scopeOf,
   setFieldValue,
 } from './forms'
-import { installPasskeys } from './passkeys'
 import { stepUsername, type Captured } from './forms'
+import { accountAt, providerAt, providersOn } from './providers'
 import { TypedWatch } from './typed'
 import { fillAddress, fillCard, walletKindOf } from './wallet'
 
@@ -74,6 +74,8 @@ let iconHost: HTMLElement | null = null
 let hideTimer = 0
 let lastCapture = ''
 let menuField: HTMLInputElement | null = null
+// what the list hangs under: menuField, or a "Sign in with …" button
+let menuAnchor: HTMLElement | null = null
 let menu: SafeSuggestState = CLOSED
 let intent: Intent | null = null
 let moveQueued = false
@@ -137,7 +139,16 @@ function menuOn(el: HTMLInputElement | null): boolean {
 function open(el: HTMLInputElement, kind: SafeFieldKind, trigger: SafeTrigger): void {
   armed = { el, kind, at: Date.now() }
   menuField = el
+  menuAnchor = el
   send({ op: 'open', kind, field: fieldKind(el, kind), rect: topRect(el), trigger })
+}
+
+/** A page whose sign-in is a button alone: the list hangs under it. */
+function openAtButton(el: HTMLElement, trigger: SafeTrigger): void {
+  armed = null
+  menuField = null
+  menuAnchor = el
+  send({ op: 'open', kind: 'login', field: 'username', rect: topRect(el), trigger, button: true })
 }
 
 const isWallet = (kind: SafeListKind): kind is SafeWalletKind =>
@@ -166,6 +177,7 @@ function openList(el: HTMLInputElement, kind: SafeListKind, trigger: SafeTrigger
   }
   armed = { el, kind, at: Date.now() }
   menuField = el
+  menuAnchor = el
   send({ op: 'wallet', kind, rect: topRect(el), trigger })
 }
 
@@ -288,9 +300,13 @@ function onKeyDown(event: KeyboardEvent): void {
     if (menuOn(el)) send({ op: 'close' })
     return
   }
-  if (el === null) return
   const plain = !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
-  if (menuOn(el) && menu.visible && plain) {
+  // under a button there is no field with the focus: the keys are the list's
+  // unless the person is typing somewhere
+  const atButton =
+    menuField === null && menuAnchor !== null && !(event.target instanceof HTMLElement && typesIn(event.target))
+  if (el === null && !atButton) return
+  if ((atButton || menuOn(el)) && menu.open && menu.visible && plain) {
     const key = event.key
     const take =
       key === 'ArrowDown' ||
@@ -306,6 +322,7 @@ function onKeyDown(event: KeyboardEvent): void {
     }
     if (key === 'Enter') send({ op: 'close' })
   }
+  if (el === null) return
   if (event.key === 'ArrowDown' && plain && el.value === '' && !menuOn(el)) {
     const kind = listKind(el)
     if (kind !== null && state !== null && enabledFor(state, kind)) {
@@ -315,6 +332,10 @@ function onKeyDown(event: KeyboardEvent): void {
     return
   }
   if (event.key === 'Enter') submitted(scopeOf(el))
+}
+
+function typesIn(el: HTMLElement): boolean {
+  return el.isContentEditable || el.localName === 'input' || el.localName === 'textarea'
 }
 
 function onInput(event: Event): void {
@@ -331,11 +352,11 @@ function onInput(event: Event): void {
 function onViewport(event: Event): void {
   if (!event.isTrusted) return
   placeIcon()
-  if (!menu.open || menuField === null || moveQueued) return
+  if (!menu.open || menuAnchor === null || moveQueued) return
   moveQueued = true
   window.requestAnimationFrame(() => {
     moveQueued = false
-    const el = menuField
+    const el = menuAnchor
     if (!menu.open || el === null) return
     send({ op: 'move', rect: el.isConnected ? topRect(el) : null })
   })
@@ -361,11 +382,25 @@ function isSubmitButton(el: Element): boolean {
 function onClick(event: MouseEvent): void {
   if (!event.isTrusted) return
   const target = event.target instanceof Element ? event.target : null
+  // (through open shadow roots: where the click really landed)
+  const at = event.composedPath()[0]
+  noteSignIn(at instanceof Element ? at : target)
   const button = target?.closest('button, input[type=submit], input[type=image], [role=button], a')
   if (button === null || button === undefined || !isSubmitButton(button)) return
   const form = button.closest('form')
   const scope: ParentNode = form ?? document
   submitted(scope)
+}
+
+/** The person's own way in: a "Sign in with …" button, an account chosen on
+ * the provider's page. The browser decides whether either means anything. */
+function noteSignIn(target: Element | null): void {
+  const provider = providerAt(target)
+  if (provider !== null) send({ op: 'provider', provider })
+  const account = accountAt(target)
+  if (account !== null) send({ op: 'account', account })
+  // a sign-in that opens in place (a dialog, the next step)
+  if (known) lookLater([400, 1500])
 }
 
 function onSubmit(event: Event): void {
@@ -403,6 +438,16 @@ const typed = new TypedWatch({
   capture: sendCapture,
   draft: (username, keep) => send({ op: 'draft', username: username.slice(0, FILTER_MAX), keep }),
 })
+
+/** Safe's panel in the sidebar is about to fill a login here: is there a
+ * place for it? The next fill goes to that form. */
+export function armLogin(): boolean {
+  const active = inputIn(document.activeElement)
+  const el = active !== null && classify(active, visible) === 'login' ? active : fieldFor('login')
+  if (el === null) return false
+  armed = { el, kind: 'login', at: Date.now() }
+  return true
+}
 
 function onSuggest(_event: Electron.IpcRendererEvent, value: unknown): void {
   if (isSafeSuggestState(value)) menu = value
@@ -459,52 +504,100 @@ export function openSafeAt(target: Element | null, op: 'fill' | 'generate' | 'ke
     if (!(await pageState()).enabled) return
     const el = inputIn(target)
     const kind = el === null ? null : classify(el, visible)
+    const wallet = el === null || op !== 'key' ? null : listKind(el)
+    if (el !== null && wallet !== null && isWallet(wallet) && state !== null && enabledFor(state, wallet)) {
+      openList(el, wallet, 'key')
+      return
+    }
     const field = el !== null && kind !== null ? { el, kind } : op === 'key' ? firstField() : null
-    if (field === null) return
+    if (field === null) {
+      const button = op === 'key' ? [...providersOn(visible).values()][0] : undefined
+      if (button !== undefined) openAtButton(button, 'key')
+      return
+    }
     if (document.activeElement !== field.el) field.el.focus({ preventScroll: false })
     open(field.el, field.kind, 'key')
   })()
 }
 
-let scanned = false
+// what was offered by itself in this document, once each
+const offered = new Set<'login' | 'otp'>()
 let scanTimer = 0
+/** Safe has a login for this site (the browser says so). */
+let known = false
 const SCAN_DELAY_MS = 250
+const KNOWN_SCANS_MS = [250, 1_200, 3_000, 6_000]
 
-/** ewe Web: a sign-in form on the page (the browser saw a password field, or
- * a username-first step) — offer Safe's logins for it once, before anyone
- * asks, under its username field (else its password field). The browser
- * shows the list only when Safe has a login for this site, and never takes
- * the focus: typing goes on in the page. Once per document. */
+function inView(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect()
+  return r.bottom >= 0 && r.top <= window.innerHeight
+}
+
+function fieldFor(kind: SafeFieldKind): HTMLInputElement | null {
+  for (const el of inputsIn(document, visible)) {
+    if (classify(el, visible) === kind) return el
+  }
+  return null
+}
+
+/** Offer Safe's logins for a sign-in on the page before anyone asks: under
+ * its username field (else its password field); on a site Safe knows, also
+ * under a "Sign in with …" button that is all there is, and a one-time code
+ * under its field. The browser shows the list only when Safe has something
+ * for it, and never takes the focus: typing goes on in the page. Once per
+ * document for each. */
+async function look(): Promise<void> {
+  if (offered.size === 2) return
+  const s = await pageState()
+  // a list someone opened already (a click, a key) wins
+  if (!s.enabled || !s.suggest || menu.open) return
+  if (!offered.has('login')) {
+    const field = fieldFor('login')
+    if (field !== null) {
+      if (!inView(field)) return
+      const { username } = loginFields(field, visible)
+      offered.add('login')
+      open(username !== null && visible(username) ? username : field, 'login', 'page')
+      return
+    }
+    const button = known ? [...providersOn(visible).values()].find(inView) : undefined
+    if (button !== undefined) {
+      offered.add('login')
+      openAtButton(button, 'page')
+      return
+    }
+  }
+  if (!known || offered.has('otp')) return
+  const code = fieldFor('otp')
+  if (code !== null && inView(code)) {
+    offered.add('otp')
+    open(code, 'otp', 'page')
+  }
+}
+
+function lookLater(delays: number[]): void {
+  for (const ms of delays) window.setTimeout(() => void look(), ms)
+}
+
+/** ewe Web: the browser saw a password field, or a username-first step. */
 export function scanForLogin(): void {
-  if (scanned) return
   window.clearTimeout(scanTimer)
-  scanTimer = window.setTimeout(() => {
-    void (async () => {
-      if (scanned) return
-      const s = await pageState()
-      if (!s.enabled || !s.suggest) return
-      let found: { el: HTMLInputElement; kind: SafeFieldKind } | null = null
-      for (const el of inputsIn(document, visible)) {
-        if (classify(el, visible) === 'login') {
-          found = { el, kind: 'login' }
-          break
-        }
-      }
-      if (found === null) return
-      const r = found.el.getBoundingClientRect()
-      if (r.bottom < 0 || r.top > window.innerHeight) return // not in view
-      const { username } = loginFields(found.el, visible)
-      const anchor = username !== null && visible(username) ? username : found.el
-      // a list someone opened already (a click, a key) wins
-      if (menu.open) return
-      scanned = true
-      open(anchor, 'login', 'page')
-    })()
-  }, SCAN_DELAY_MS)
+  scanTimer = window.setTimeout(() => void look(), SCAN_DELAY_MS)
+}
+
+/** ewe Web: a page of a site Safe has a login for (each address of it, also
+ * within one document: an app's own /login). */
+export function scanKnownSite(): void {
+  known = true
+  lookLater(KNOWN_SCANS_MS)
+}
+
+/** ewe Web: the page's button for this account, for the browser to press. */
+export function providerButton(id: string): HTMLElement | null {
+  return providersOn(visible).get(id) ?? null
 }
 
 export function installSafe(): void {
-  installPasskeys()
   window.addEventListener('keydown', onKeyDown, true)
   window.addEventListener('pointerdown', onPointerDown, true)
   document.addEventListener('focusin', (e) => void onFocusIn(e), true)

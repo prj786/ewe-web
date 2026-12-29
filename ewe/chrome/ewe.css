@@ -992,6 +992,16 @@ split-view-footer,
   padding: calc((var(--icon-2xl) - var(--icon-md)) / 2);
   border-radius: var(--secondary);
   background-color: var(--glass-hover);
+  /* Firefox cuts a round hole in the icon for its small badge (tab, clock,
+     star). The badge is not shown here, so the hole was a dark dot on every
+     icon, and a bite out of the tile's top edge */
+  mask: none !important;
+}
+/* a site's own icon fills more of its tile than a glyph does */
+#urlbar .urlbarView-favicon[src^="page-icon:"] {
+  width: var(--icon-lg) !important;
+  height: var(--icon-lg) !important;
+  padding: calc((var(--icon-2xl) - var(--icon-lg)) / 2);
 }
 #urlbar .urlbarView-type-icon {
   display: none !important;
@@ -1318,6 +1328,7 @@ findbar {
 /* 2k. Safe's panels draw their surface the way menus do: Firefox's own
  *     panel part, filled from ewe (overlay surface, hairline, float shadow) */
 #ewe-safe-list,
+#ewe-safe-passkey,
 #ewe-safe-prompt {
   appearance: none;
   background: transparent;
@@ -1364,7 +1375,9 @@ findbar {
 .ewe-safe-row.unlock {
   color: var(--text-secondary);
 }
-.ewe-safe-row.login + .ewe-safe-row.app {
+.ewe-safe-row:is(.passkey, .card, .address) + .ewe-safe-row.app,
+.ewe-safe-row.login + .ewe-safe-row.app,
+.ewe-safe-row.sso + .ewe-safe-row.app {
   margin-top: var(--space-xs);
   border-top: var(--border-width-1) solid var(--border-subtle);
   border-radius: 0 0 var(--secondary) var(--secondary);
@@ -1405,6 +1418,13 @@ findbar {
   margin-top: var(--space-xs);
   color: var(--text-muted);
   font-size: var(--font-size-s);
+}
+/* the passkeys to pick from */
+.ewe-safe-prompt .rows {
+  margin: var(--space-s) calc(-1 * var(--space-s)) 0;
+}
+.ewe-safe-prompt .ewe-safe-row .title {
+  font-weight: var(--font-weight-medium, 500);
 }
 /* the main action sits on the right (it comes first in the markup) */
 .ewe-safe-prompt .buttons {
@@ -1450,14 +1470,21 @@ menuitem.ewe-menu-note[disabled]:first-child {
 /* 2l. Downloads (EweDownloads.sys.mjs): a button in the bottom row while
  *     there are downloads to show, and its panel in the floating grammar */
 
-/* the button takes the blank that balances the row: the marks stay centred */
-#ewe-bottom:has(#ewe-dl:not([hidden])) .ewe-btn-space {
+/* two buttons on each side of the marks; while this one is a third on the
+   right, a blank as wide stands on the left: the marks keep their place */
+#ewe-bottom .ewe-btn-space {
   display: none;
+}
+#ewe-bottom:has(#ewe-dl:not([hidden])) .ewe-btn-space {
+  display: block;
+}
+#ewe-bottom > :is(.ewe-ws-dots, #ewe-dl, #ewe-safe-btn, .ewe-ws-add) {
+  order: 1;
 }
 #ewe-dl {
   position: relative;
 }
-#ewe-dl[open] {
+:is(#ewe-dl, #ewe-safe-btn)[open] {
   background: var(--ewe-quiet-strong);
   color: var(--text-primary);
 }
@@ -1519,7 +1546,7 @@ menuitem.ewe-menu-note[disabled]:first-child {
 }
 
 /* the panel: Firefox's panel part, filled from ewe (as Safe's are) */
-#ewe-dl-panel {
+:is(#ewe-dl-panel, #ewe-safe-panel) {
   appearance: none;
   background: transparent;
   border: 0;
@@ -1532,7 +1559,7 @@ menuitem.ewe-menu-note[disabled]:first-child {
   --panel-box-shadow-margin: var(--space-s);
   --panel-padding: 0;
 }
-#ewe-dl-panel[animate="open"] .ewe-dl {
+:is(#ewe-dl-panel, #ewe-safe-panel)[animate="open"] .ewe-dl {
   animation: ewe-dl-in var(--dur-base) var(--ease-out);
 }
 @keyframes ewe-dl-in {
@@ -1668,6 +1695,64 @@ menuitem.ewe-menu-note[disabled]:first-child {
 .ewe-dl .foot:hover {
   background: var(--glass-hover);
   color: var(--text-primary);
+}
+
+/* Safe's panel (EweSafePanel.sys.mjs): the same panel, its head a search
+ * field, a row's copies there when the row is */
+.ewe-safe-pop .search {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+.ewe-safe-pop .search::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+.ewe-safe-pop .list {
+  max-height: calc(var(--control-2xl) * 6);
+}
+.ewe-safe-pop .row[selected] {
+  background: var(--glass-hover);
+}
+/* (a site without an icon of its own gets Firefox's globe, in the text's
+   colour) */
+.ewe-safe-pop .ficon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  -moz-context-properties: fill;
+  fill: var(--text-muted);
+}
+.ewe-safe-pop .row .acts {
+  visibility: hidden;
+}
+.ewe-safe-pop .row:is([selected], :hover, :focus-within) .acts {
+  visibility: visible;
+}
+.ewe-safe-pop .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+}
+/* the design system's Button, md, primary */
+.ewe-safe-pop .primary {
+  appearance: none;
+  height: var(--control-md);
+  padding: 0 calc(var(--space-s) + var(--space-xs));
+  border: 0;
+  border-radius: var(--primary);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: var(--font-weight-medium, 500);
+}
+.ewe-safe-pop .primary:hover {
+  background: var(--accent-hover);
 }
 
 /* 2m. Split view by dragging (EweSplit.sys.mjs). While a tab is dragged

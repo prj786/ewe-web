@@ -8,16 +8,24 @@
  * theme like the window around it. Until that sheet is there (the first
  * moments of a start), the page is the system's canvas, never white on dark.
  *
- * The page is the App shell's pane (surface-raised). On it: ewe's Text
- * field, large, and the sites as the launcher's tiles — a quiet square with
- * the site's icon, its name under it. What floats (the suggestions) is the
- * browser's one floating grammar: surface-overlay, a hairline, the float
- * shadow, radius rounded, rows on hover in glass-hover. */
+ * One column on the App shell's pane, a little above the middle: ewe's mark
+ * and a greeting; the command bar's own search row (Ctrl T, section 2h of
+ * ewe.css: the same height, rows, keys and footer, here part of the page);
+ * the most visited sites in one line; the last pages as cards. A card's
+ * colour is its site's own icon, blurred: nothing is loaded for it. */
 
 :root {
+  /* the command bar's measures (ewe.css) */
+  --row-pad: calc(var(--ewe-space-s) + var(--ewe-space-xs));
+  --bar-radius: calc(var(--ewe-rounded) + var(--ewe-slight));
+  --kbd: calc(var(--ewe-line-height-s) + var(--ewe-border-width-1) + var(--ewe-border-width-2));
+  --hairline: 0 0 0 var(--ewe-border-width-1) var(--ewe-glass-border);
+
   color-scheme: light dark;
   height: 100%;
-  background: var(--ewe-surface-raised, Canvas);
+  background-color: var(--ewe-surface-raised, Canvas);
+  background-image: var(--ewe-gradient-glow, none);
+  background-repeat: no-repeat;
   color: var(--ewe-text-primary, CanvasText);
   font-family: var(--ewe-font-sans, sans-serif);
   font-size: var(--ewe-font-size-md);
@@ -32,142 +40,247 @@ body {
 }
 
 #home {
-  /* the field and the sites, a little above the middle of the page */
   align-self: center;
   justify-self: center;
   box-sizing: border-box;
-  width: min(var(--ewe-panel-lg), 100%);
-  padding: var(--ewe-space-lg) var(--ewe-space-md) calc(var(--ewe-space-xl) + var(--ewe-space-lg));
+  width: min(calc(var(--ewe-panel-lg) + 2 * var(--ewe-space-xl) + var(--ewe-space-lg)), 100%);
+  padding: var(--ewe-space-lg) var(--ewe-space-md) var(--ewe-space-xl);
   display: flex;
   flex-direction: column;
   gap: var(--ewe-space-lg);
 }
 
-/* ── the search field: ewe's Text field, lg ───────────────────────────── */
+[hidden] {
+  display: none !important;
+}
+
+/* ── ewe's mark, the greeting, the day ────────────────────────────────── */
+
+#hello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+#hello .mark {
+  width: calc(var(--ewe-icon-3xl) + var(--ewe-space-s));
+  height: calc(var(--ewe-icon-3xl) + var(--ewe-space-s));
+  margin-block-end: var(--ewe-space-md);
+  background: var(--ewe-text-primary);
+  mask: url("chrome://ewe/content/ewe-mark.svg") center / contain no-repeat;
+}
+#hello h1 {
+  margin: 0;
+  font-size: var(--ewe-font-size-3xl);
+  line-height: var(--ewe-line-height-3xl);
+  font-weight: var(--ewe-font-weight-semibold);
+  letter-spacing: var(--ewe-tracking-tight);
+}
+#hello p {
+  margin: var(--ewe-space-xs) 0 0;
+  color: var(--ewe-text-muted);
+}
+
+/* ── the field: the command bar's search row ──────────────────────────── */
 
 #search {
   position: relative;
-  margin: 0;
-}
-#search[hidden] {
-  display: none;
+  z-index: 1;
+  width: min(var(--ewe-panel-lg), 100%);
+  margin: 0 auto;
 }
 
-#search .glyph {
-  position: absolute;
-  inset-inline-start: var(--ewe-space-md);
-  top: 50%;
+.field {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: calc(var(--ewe-control-xl) + 2 * var(--ewe-space-s));
+  padding-inline: var(--ewe-space-md);
+  gap: var(--ewe-space-s);
+  border-radius: var(--bar-radius);
+  background: var(--ewe-surface-overlay);
+  box-shadow: var(--hairline), var(--ewe-shadow-float);
+  transition: box-shadow var(--ewe-dur-fast) var(--ewe-ease-out);
+}
+.field:focus-within {
+  box-shadow: 0 0 0 var(--ewe-border-width-1) var(--ewe-border-strong), var(--ewe-shadow-float);
+}
+.glyph {
+  flex: none;
   width: var(--ewe-icon-lg);
   height: var(--ewe-icon-lg);
-  translate: 0 -50%;
   fill: none;
   stroke: var(--ewe-text-muted);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  pointer-events: none;
 }
 
 #q {
   appearance: none;
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--ewe-control-2xl);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   margin: 0;
-  padding-block: 0;
-  padding-inline: calc(var(--ewe-space-md) + var(--ewe-icon-lg) + var(--ewe-space-s)) var(--ewe-space-md);
-  border: var(--ewe-border-width-1) solid var(--ewe-border-subtle);
-  border-radius: var(--ewe-rounded);
-  background: var(--ewe-surface-sunken);
-  color: var(--ewe-text-primary);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font: inherit;
   font-size: var(--ewe-font-size-lg);
   outline: none;
   -moz-user-select: text;
-  transition: border-color var(--ewe-dur-fast) var(--ewe-ease-out);
+}
+#q::selection {
+  background: var(--ewe-glass-pressed);
+  color: inherit;
 }
 #q::placeholder {
   color: var(--ewe-text-muted);
   opacity: 1;
 }
-#q:hover {
-  border-color: var(--ewe-border-strong);
+
+kbd {
+  box-sizing: border-box;
+  flex: none;
+  min-width: var(--kbd);
+  height: var(--kbd);
+  padding: 0 var(--ewe-space-xs);
+  border: var(--ewe-border-width-1) solid var(--ewe-border-strong);
+  border-bottom-width: var(--ewe-border-width-2);
+  border-radius: var(--ewe-slight);
+  background: var(--ewe-surface-raised);
+  color: var(--ewe-text-secondary);
+  font-family: var(--ewe-font-mono);
+  font-size: var(--ewe-font-size-xs);
+  font-weight: var(--ewe-font-weight-medium);
+  line-height: var(--ewe-line-height-s);
+  text-align: center;
 }
-#q:focus {
-  border-color: var(--ewe-focus-ring);
+/* Esc clears, so it shows once there is something to clear */
+.field kbd {
+  visibility: hidden;
+}
+#q:not(:placeholder-shown) + kbd {
+  visibility: visible;
 }
 
-/* the suggestions: they float under the field */
-#suggest {
+/* open: the field is the top of one panel, the rows float under it */
+#search.open .field {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  box-shadow: var(--hairline);
+}
+#panel {
   position: absolute;
   inset-inline: 0;
-  top: calc(100% + var(--ewe-space-xs));
-  z-index: 1;
-  margin: 0;
-  padding: var(--ewe-space-xs);
-  list-style: none;
-  border-radius: var(--ewe-rounded);
+  top: 100%;
+  overflow: clip;
+  border-radius: 0 0 var(--bar-radius) var(--bar-radius);
   background: var(--ewe-surface-overlay);
-  box-shadow: 0 0 0 var(--ewe-border-width-1) var(--ewe-glass-border), var(--ewe-shadow-float);
-  animation: ewe-in var(--ewe-dur-base) var(--ewe-ease-out);
+  box-shadow: var(--hairline), var(--ewe-shadow-float);
 }
-#suggest[hidden] {
-  display: none;
+#suggest {
+  margin: 0;
+  padding: var(--ewe-space-xs) var(--ewe-space-s);
+  list-style: none;
+  border-top: var(--ewe-border-width-1) solid var(--ewe-border-subtle);
 }
 #suggest li {
   display: flex;
   align-items: center;
-  gap: var(--ewe-space-s);
-  min-height: var(--ewe-control-lg);
-  padding: 0 var(--ewe-space-s);
+  gap: var(--row-pad);
+  height: var(--ewe-control-2xl);
+  padding-inline: var(--ewe-space-s);
   border-radius: var(--ewe-primary);
-  cursor: default;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-#suggest li .glyph {
-  position: static;
-  flex: none;
-  width: var(--ewe-icon-md);
-  height: var(--ewe-icon-md);
-  translate: none;
-}
-#suggest li:hover,
 #suggest li[aria-selected="true"] {
+  background: var(--ewe-surface-hover);
+}
+#suggest li > kbd {
+  visibility: hidden;
+}
+#suggest li[aria-selected="true"] > kbd {
+  visibility: visible;
+}
+#suggest .icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--ewe-icon-2xl);
+  height: var(--ewe-icon-2xl);
+  border-radius: var(--ewe-secondary);
   background: var(--ewe-glass-hover);
 }
-#suggest li .typed {
+#suggest .icon > * {
+  width: var(--ewe-icon-md);
+  height: var(--ewe-icon-md);
+}
+#suggest .icon > img {
+  width: var(--ewe-icon-lg);
+  height: var(--ewe-icon-lg);
+}
+#suggest .text {
+  flex: 1;
+  min-width: 0;
+}
+#suggest .name,
+#suggest .caption {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#suggest .name {
+  font-weight: var(--ewe-font-weight-medium);
+}
+#suggest .caption {
   color: var(--ewe-text-muted);
+  font-size: var(--ewe-font-size-xs);
+  line-height: var(--ewe-line-height-xs);
+}
+#panel footer {
+  display: flex;
+  align-items: center;
+  gap: var(--ewe-space-md);
+  padding: var(--ewe-space-s) var(--row-pad);
+  border-top: var(--ewe-border-width-1) solid var(--ewe-border-subtle);
+  background: var(--ewe-surface-base);
+  color: var(--ewe-text-muted);
+  font-size: var(--ewe-font-size-xs);
+  line-height: var(--ewe-line-height-xs);
+}
+#panel footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ewe-space-xs);
 }
 
-@keyframes ewe-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
+/* a site with no icon gets Firefox's globe, drawn in the text colour */
+img {
+  -moz-context-properties: fill;
+  fill: var(--ewe-text-secondary);
 }
 
-/* ── the sites: four across, two rows at most ─────────────────────────── */
+/* ── the most visited: one line ───────────────────────────────────────── */
 
-#sites[hidden],
-#empty[hidden] {
-  display: none;
-}
-
-#tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--ewe-space-s);
+/* a line that isn't full stands in the middle, as all else here */
+ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
-.tile {
+li {
   position: relative;
+  min-width: 0;
 }
 
+.tile {
+  flex: 0 0 calc(100% / var(--across, 8));
+}
 .tile a {
   display: flex;
   flex-direction: column;
@@ -178,79 +291,186 @@ body {
   color: var(--ewe-text-secondary);
   text-decoration: none;
   outline: none;
-  transition: background-color var(--ewe-dur-fast) var(--ewe-ease-out), color var(--ewe-dur-fast) var(--ewe-ease-out);
+  transition: color var(--ewe-dur-fast) var(--ewe-ease-out);
 }
-.tile a:hover {
-  background: var(--ewe-glass-hover);
-  color: var(--ewe-text-primary);
-}
-.tile a:active {
-  background: var(--ewe-glass-pressed);
-}
-.tile a:focus-visible {
-  box-shadow: 0 0 0 var(--ewe-focus-width) var(--ewe-focus-ring);
-}
-
-/* the site's icon on a quiet square: raised, like the site grid's tiles */
 .tile .icon {
   display: grid;
   place-items: center;
   width: var(--ewe-control-2xl);
   height: var(--ewe-control-2xl);
-  border-radius: var(--ewe-rounded);
-  background: var(--ewe-surface-selected);
-  box-shadow: 0 0 0 var(--ewe-border-width-1) var(--ewe-glass-border), var(--ewe-shadow-sm);
+  border-radius: var(--bar-radius);
+  background: var(--ewe-surface-overlay);
+  box-shadow: var(--hairline), var(--ewe-shadow-sm);
+  transition: background-color var(--ewe-dur-fast) var(--ewe-ease-out), translate var(--ewe-dur-base) var(--ewe-ease-out);
 }
 .tile .icon img {
   width: var(--ewe-icon-xl);
   height: var(--ewe-icon-xl);
-  /* a site with no icon gets Firefox's globe, drawn in the text colour */
-  -moz-context-properties: fill;
-  fill: var(--ewe-text-secondary);
+  border-radius: var(--ewe-slight);
 }
-
 .tile .name {
   max-width: 100%;
+  overflow: hidden;
   font-size: var(--ewe-font-size-s);
   line-height: var(--ewe-line-height-s);
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tile a:hover {
+  color: var(--ewe-text-primary);
+}
+.tile a:hover .icon {
+  background: var(--ewe-surface-hover);
+  translate: 0 calc(-1 * var(--ewe-space-xxs));
+}
+.tile a:active .icon {
+  translate: none;
+}
+.tile a:focus-visible .icon,
+.card a:focus-visible,
+.remove:focus-visible {
+  outline: var(--ewe-border-width-2) solid var(--ewe-focus-ring);
+  outline-offset: var(--ewe-border-width-2);
+}
+
+/* ── the last pages: cards ────────────────────────────────────────────── */
+
+#recent h2 {
+  margin: 0 0 var(--ewe-space-s);
+  padding-inline: var(--ewe-space-xs);
+  color: var(--ewe-text-muted);
+  font-size: var(--ewe-font-size-s);
+  line-height: var(--ewe-line-height-s);
+  font-weight: var(--ewe-font-weight-medium);
+  text-align: center;
+}
+.card {
+  flex: 0 0 calc((100% - (var(--across, 4) - 1) * var(--row-pad)) / var(--across, 4));
+}
+#cards {
+  gap: var(--row-pad);
+}
+.card a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: clip;
+  border-radius: var(--bar-radius);
+  background: var(--ewe-surface-overlay);
+  box-shadow: var(--hairline), var(--ewe-shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  transition: translate var(--ewe-dur-base) var(--ewe-ease-out), box-shadow var(--ewe-dur-base) var(--ewe-ease-out);
+}
+.card a:hover {
+  translate: 0 calc(-1 * var(--ewe-space-xxs));
+  box-shadow: var(--hairline), var(--ewe-shadow-float);
+}
+.card a:active {
+  translate: none;
+}
+/* the band: the site's icon, and the same icon blurred as its light */
+.card .band {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(var(--ewe-space-xl) + var(--ewe-space-xs));
+  overflow: clip;
+  background: var(--ewe-glass-hover);
+}
+.card .light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: 1.6;
+  filter: blur(var(--ewe-space-lg)) saturate(1.4);
+  opacity: 0.3;
+}
+.card .icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ewe-control-xl);
+  height: var(--ewe-control-xl);
+  border-radius: var(--ewe-rounded);
+  background: var(--ewe-surface-overlay);
+  box-shadow: var(--hairline), var(--ewe-shadow-float);
+}
+.card .icon img {
+  width: var(--ewe-icon-lg);
+  height: var(--ewe-icon-lg);
+  border-radius: var(--ewe-slight);
+}
+.card .text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ewe-space-xs);
+  padding: var(--ewe-space-s) var(--row-pad) var(--row-pad);
+}
+.card .title {
+  display: -webkit-box;
+  min-height: calc(2 * var(--ewe-line-height-md));
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: var(--ewe-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+.card .meta {
+  display: flex;
+  gap: var(--ewe-space-xs);
+  color: var(--ewe-text-muted);
+  font-size: var(--ewe-font-size-xs);
+  line-height: var(--ewe-line-height-xs);
+  white-space: nowrap;
+}
+.card .host {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.card .when::before {
+  content: "· ";
+}
 
-/* remove: the small ghost button on the tile's corner, with the pointer */
-.tile .remove {
+/* remove: a small button on the corner, with the pointer or the keyboard */
+.remove {
   appearance: none;
   position: absolute;
-  top: var(--ewe-space-xxs);
-  inset-inline-end: var(--ewe-space-xxs);
+  top: calc(-1 * var(--ewe-space-xxs));
+  inset-inline-end: calc(50% - var(--ewe-control-2xl) / 2 - var(--ewe-space-s));
   display: grid;
   place-items: center;
-  width: var(--ewe-control-sm);
-  height: var(--ewe-control-sm);
+  width: var(--ewe-icon-lg);
+  height: var(--ewe-icon-lg);
   padding: 0;
   border: 0;
   border-radius: var(--ewe-fully-rounded);
-  background: transparent;
-  color: var(--ewe-text-muted);
+  background: var(--ewe-surface-overlay);
+  box-shadow: var(--hairline), var(--ewe-shadow-sm);
+  color: var(--ewe-text-secondary);
   opacity: 0;
-  transition: opacity var(--ewe-dur-fast) var(--ewe-ease-out), background-color var(--ewe-dur-fast) var(--ewe-ease-out);
+  transition: opacity var(--ewe-dur-fast) var(--ewe-ease-out), color var(--ewe-dur-fast) var(--ewe-ease-out);
 }
-.tile:hover .remove,
-.tile .remove:focus-visible {
+.card .remove {
+  top: var(--ewe-space-s);
+  inset-inline-end: var(--ewe-space-s);
+}
+li:hover > .remove,
+.remove:focus-visible {
   opacity: 1;
 }
-.tile .remove:hover {
-  background: var(--ewe-glass-pressed);
+.remove:hover {
   color: var(--ewe-text-primary);
 }
-.tile .remove:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--ewe-focus-width) var(--ewe-focus-ring);
-}
-.tile .remove svg {
-  width: var(--ewe-icon-sm);
-  height: var(--ewe-icon-sm);
+.remove svg {
+  width: var(--ewe-icon-xs);
+  height: var(--ewe-icon-xs);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -263,8 +483,34 @@ body {
   text-align: center;
 }
 
+/* a narrow page (split view): two rows of sites, two cards across */
+@media (max-width: 640px) {
+  #tiles {
+    --across: 4;
+  }
+  #cards {
+    --across: 2;
+  }
+}
+/* a low one: the last pages give way */
+@media (max-height: 600px) {
+  #hello .mark {
+    margin-block-end: var(--ewe-space-s);
+  }
+  #home {
+    gap: var(--ewe-space-md);
+  }
+}
+@media (max-height: 520px) {
+  #recent {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  #suggest {
-    animation: none;
+  .tile .icon,
+  .card a {
+    transition: none;
+    translate: none !important;
   }
 }
