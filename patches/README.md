@@ -6,7 +6,7 @@ first (RFC-013 §6.4).
 
 | Patch | What | Why it cannot be a pref or a build setting |
 |---|---|---|
-| `0001-firefox-in-ua.patch` | The user agent ends in `Firefox/161.0`, as Firefox's own does, not in `ewe-browser-next/161.0.1`. | Sites that look for "Firefox" took the browser for an unknown, older one, and addons.mozilla.org offered "Download Firefox". The setting (`MOZ_APP_UA_NAME`) is taken from a project's `moz.configure` only; a mozconfig cannot give it. The same one-line change as LibreWolf's `firefox-in-ua.patch`, which Zen carries too. |
+| `0001-firefox-in-ua.patch` | The user agent ends in `Firefox/162.0`, as Firefox's own does, not in `ewe-web/162.0.2`. | Sites that look for "Firefox" took the browser for an unknown, older one, and addons.mozilla.org offered "Download Firefox". The setting (`MOZ_APP_UA_NAME`) is taken from a project's `moz.configure` only; a mozconfig cannot give it. The same one-line change as LibreWolf's `firefox-in-ua.patch`, which Zen carries too. |
 
 To add one to a tree that is already built: write it against
 `~/.cache/ewe-browser-next/src/firefox-<version>`, `patch -Np1 -i` it there,

@@ -45,9 +45,9 @@ GONE = ["#policies-container-content", "#helpButton", "#category-passwords-autof
     f'setting-group[groupid="{g}"]' for g in (
         "accountDisabled", "defaultBrowserSync", "defaultBrowserHome", "securityPrivacyStatus",
         "securityPrivacyWarnings", "browserTheme", "windowDensity", "browserLayout", "recommendations",
-        "dataCollection", "support")]
+        "dataCollection", "support", "newsletter")]
 # … and what must still be there, pane by pane
-KEPT = {"paneSync": ["importBrowserData", "backup"], "panePrivacy": ["etpStatus", "cookiesAndSiteData2"],
+KEPT = {"paneSync": ["importBrowserData", "backup"], "panePrivacy": ["etpStatus", "cookiesAndSiteData"],
         "paneAppearance": ["appearance"], "paneTabsBrowsing": ["tabs"], "paneAbout": ["updates"]}
 
 LOOK = """

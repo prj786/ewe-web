@@ -10,7 +10,7 @@ The gates of RFC-013 §5, what was measured, and how. Raw outputs live in
 | G3 Speed | **passed with a decision**: start 3× faster, Speedometer 104 %, MotionMark 112 %, 4K on the GPU; memory +38–77 % → owner chose high-value-only isolation (level at 30 tabs, +30 % at 10); JetStream 0.65× accepted; the week-of-use feel check is still the owner's | below |
 | G4 Look | **ok on stock Firefox and on our build**, 0 engine patches (our build still loads it through autoconfig; Phase 1 makes it a proper hook) | below |
 | G5 Build | **local ok**: about 50 min for a non-PGO build on 8 cores at nice 10, peak 22 GB RAM; CI pending | below |
-| G6 Rebase | waits for Firefox 162 (2026-12-08) | — |
+| G6 Rebase | **ok**: 161.0.1 → 162.0.2 on 2026-12-29, the one patch applied unchanged | `docs/UPSTREAM.md` |
 | G7 Remote | **ok on stock Firefox and on our build**: no direct connection, no local DNS, fails closed | below |
 | G8 Rust | **ok**: the sidecar does theme, Safe and the pipe; in-tree Rust measured and kept for later (cargo vet + a 13-min vendor step per change) | below |
 

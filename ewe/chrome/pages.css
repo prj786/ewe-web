@@ -10,7 +10,7 @@
  *    (History, Bookmarks): ewe's type.
  * 2. Settings: what ewe Web does not have is not offered.
  *
- * Ids are Firefox 161's (browser/components/preferences): check them on
+ * Ids are Firefox 162's (browser/components/preferences): check them on
  * every rebase (tests/pages.py fails when one is gone). */
 
 /* 1. ewe's type on Firefox's pages (never about:blank, about:srcdoc or
@@ -61,6 +61,8 @@
   /* Mozilla's help site and its feedback board are Firefox's */
   #helpButton,
   setting-group[groupid="support"],
+  /* Firefox's newsletter (new in 162) */
+  setting-group[groupid="newsletter"],
   /* "ewe Web recommends some security improvements": it would warn about
      ewe's own defaults (no Google Safe Browsing: rule 7) */
   setting-group[groupid="securityPrivacyStatus"],

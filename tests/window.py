@@ -15,6 +15,7 @@ Checks, with screenshots:
   - the command bar still opens in fullscreen
   - dragging a tab: Firefox places it where it was (a list tab and a pinned
     site), so it stays under the pointer
+  - a tab's row opens and closes by its height, with no jump at either end
   - History opens as a pane in ewe's look, with no "Import" promo
   - split view is a drag (tests/split_drag.py): no button in the top row, the
     drop zone over the page, idle
@@ -72,6 +73,29 @@ for (const [name, tab] of [['list', gBrowser.tabs.filter(t => !t.pinned)[1]], ['
   }
 }
 return out;
+"""
+ROWS = """
+// a row's height, frame by frame, while Firefox opens and closes its tab
+return (async () => {
+Services.prefs.setIntPref('ui.prefersReducedMotion', 0);
+const h = t => t.isConnected ? Math.round(t.getBoundingClientRect().height * 10) / 10 : 0;
+const watch = async (tab, done) => {
+  const seen = [], end = performance.now() + 2000;
+  while (performance.now() < end) {
+    await new Promise(r => requestAnimationFrame(r));
+    seen.push(h(tab));
+    if (done(tab)) break;
+  }
+  return seen;
+};
+const still = h(gBrowser.visibleTabs.find(t => !t.pinned));
+const tab = gBrowser.addTrustedTab('about:blank');
+const opening = await watch(tab, t => t.hasAttribute('fadein') && !t.hasAttribute('height-animating'));
+const rest = h(tab);
+gBrowser.removeTab(tab, { animate: true });
+const closing = await watch(tab, t => !t.isConnected);
+return { still, rest, opening, closing };
+})();
 """
 
 
@@ -225,6 +249,15 @@ def main():
             res["drag"] = js(DRAG)
             ok["dragged_tab_stays_under_the_pointer"] = all(
                 v["lifted"] and v["before"] == v["after"] for v in res["drag"].values()) and len(res["drag"]) == 2
+
+            # 4b. a row opens and closes by its height (Firefox 162): no closed
+            # tab left standing, no jump at either end
+            rows = res["rows"] = js(ROWS)
+            ok["a_row_opens_and_closes_by_its_height"] = rows["rest"] == rows["still"] > 0 \
+                and any(0 < h < rows["rest"] for h in rows["closing"]) \
+                and any(0 < h < rows["rest"] for h in rows["opening"]) \
+                and rows["closing"] == sorted(rows["closing"], reverse=True) \
+                and max(rows["opening"]) == rows["rest"]
 
             # 5. History: a pane in ewe's look, no import promo
             js("SidebarController.toggle('viewHistorySidebar');")
