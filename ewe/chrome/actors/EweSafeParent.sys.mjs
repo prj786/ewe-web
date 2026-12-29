@@ -14,6 +14,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   EweCore: "resource://ewe/EweCore.sys.mjs",
   EweSafeList: "resource://ewe/EweSafeList.sys.mjs",
+  EweSafePasskeys: "resource://ewe/EweSafePasskeys.sys.mjs",
   EweSafePrompt: "resource://ewe/EweSafePrompt.sys.mjs",
   EweSafeSignIn: "resource://ewe/EweSafeSignIn.sys.mjs",
 });
@@ -130,7 +131,7 @@ export class EweSafeParent extends JSWindowActorParent {
       return null;
     }
     if (msg.name === "ewe:safe-passkey") {
-      return { native: true }; // passkeys: next slice (S3); the page keeps its own WebAuthn
+      return lazy.EweSafePasskeys.handle(this, origin, msg.data);
     }
     if (msg.name !== "ewe:safe-page") {
       return null;
@@ -246,6 +247,7 @@ export class EweSafeParent extends JSWindowActorParent {
   }
 
   didDestroy() {
+    lazy.EweSafePasskeys.forget(this);
     try {
       const win = this.browser()?.ownerDocument?.defaultView;
       if (win) {

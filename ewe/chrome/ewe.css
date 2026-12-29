@@ -1328,6 +1328,7 @@ findbar {
 /* 2k. Safe's panels draw their surface the way menus do: Firefox's own
  *     panel part, filled from ewe (overlay surface, hairline, float shadow) */
 #ewe-safe-list,
+#ewe-safe-passkey,
 #ewe-safe-prompt {
   appearance: none;
   background: transparent;
@@ -1374,6 +1375,7 @@ findbar {
 .ewe-safe-row.unlock {
   color: var(--text-secondary);
 }
+.ewe-safe-row:is(.passkey, .card, .address) + .ewe-safe-row.app,
 .ewe-safe-row.login + .ewe-safe-row.app,
 .ewe-safe-row.sso + .ewe-safe-row.app {
   margin-top: var(--space-xs);
@@ -1416,6 +1418,13 @@ findbar {
   margin-top: var(--space-xs);
   color: var(--text-muted);
   font-size: var(--font-size-s);
+}
+/* the passkeys to pick from */
+.ewe-safe-prompt .rows {
+  margin: var(--space-s) calc(-1 * var(--space-s)) 0;
+}
+.ewe-safe-prompt .ewe-safe-row .title {
+  font-weight: var(--font-weight-medium, 500);
 }
 /* the main action sits on the right (it comes first in the markup) */
 .ewe-safe-prompt .buttons {

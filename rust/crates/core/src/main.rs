@@ -13,6 +13,7 @@
 
 mod account;
 mod capture;
+mod passkey;
 mod remote;
 mod safe;
 mod theme;
@@ -126,6 +127,38 @@ fn safe_wallet_fill(origin: &str, kind: &str, id: &str) -> Value {
         Some(fill) => json!({ "ok": true, "fill": fill }),
         None => refuse("Safe has nothing to fill there."),
     }
+}
+
+/// The passkeys Safe has for a site, those its `options` allow.
+fn safe_passkeys(rp_id: &str, options: &Value) -> Value {
+    if let Err(state) = safe_open_state() {
+        return json!({ "state": state, "passkeys": [] });
+    }
+    let mut args = json!({ "rp_id": rp_id });
+    match passkey::allowed(options) {
+        Ok(allow) if !allow.is_empty() => args["allow"] = json!(allow),
+        Ok(_) => {}
+        Err(_) => return json!({ "state": "ready", "passkeys": [] }),
+    }
+    let reply = safe_client::call("passkey-list", args, safe_client::FAST);
+    json!({ "state": "ready", "passkeys": passkey::rows(&reply, rp_id) })
+}
+
+/// Make a passkey, on this account's login when Safe has one.
+fn safe_passkey_create(origin: &str, rp_id: &str, options: &Value) -> Result<Value, passkey::Refused> {
+    let username = options.pointer("/user/name").and_then(Value::as_str).unwrap_or("");
+    let list = safe_client::call("list", json!({ "kind": "login" }), safe_client::FAST);
+    let home = passkey::home_for(origin, &list, username);
+    let (args, client) = passkey::create_args(origin, rp_id, options, home.as_deref())?;
+    let reply = safe_client::call("passkey-create", args, safe_client::SLOW);
+    Ok(json!({ "ok": true, "credential": passkey::registration(&reply, &client, rp_id, options)? }))
+}
+
+/// Sign in with a passkey.
+fn safe_passkey_get(origin: &str, rp_id: &str, options: &Value, credential: &str) -> Result<Value, passkey::Refused> {
+    let (args, client) = passkey::get_args(origin, rp_id, options, credential)?;
+    let reply = safe_client::call("passkey-get", args, safe_client::FAST);
+    Ok(json!({ "ok": true, "credential": passkey::assertion(&reply, &client, rp_id, credential)? }))
 }
 
 /// What the Safe panel shows: this page's logins, or what a search finds.
@@ -356,6 +389,20 @@ fn handle(op: &str, args: &Value, theme_now: &Mutex<Option<Value>>) -> Result<Va
                 return Ok(json!({ "ok": false, "error": list.get("error"), "logins": [] }));
             }
             Ok(json!({ "ok": true, "logins": safe::logins_for(origin, &list) }))
+        }
+        // Passkeys. `origin` and `rpId` come from the browser's parent
+        // process, which checked one against the other; `options` are the
+        // page's, checked here.
+        "safe.state" => Ok(json!({ "state": safe_open_state().err().unwrap_or("ready") })),
+        "safe.passkeys" => Ok(safe_passkeys(s("rpId").ok_or("rpId missing")?, args.get("options").unwrap_or(&Value::Null))),
+        "safe.passkey_create" => {
+            let (origin, rp) = (s("origin").ok_or("origin missing")?, s("rpId").ok_or("rpId missing")?);
+            Ok(safe_passkey_create(origin, rp, args.get("options").unwrap_or(&Value::Null)).unwrap_or_else(passkey::refused))
+        }
+        "safe.passkey_get" => {
+            let (origin, rp) = (s("origin").ok_or("origin missing")?, s("rpId").ok_or("rpId missing")?);
+            let id = s("credentialId").ok_or("credentialId missing")?;
+            Ok(safe_passkey_get(origin, rp, args.get("options").unwrap_or(&Value::Null), id).unwrap_or_else(passkey::refused))
         }
         "safe.wallet" => Ok(safe_wallet(s("origin").ok_or("origin missing")?, s("kind").unwrap_or(""))),
         "safe.wallet_fill" => Ok(safe_wallet_fill(

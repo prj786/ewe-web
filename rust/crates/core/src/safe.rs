@@ -63,6 +63,7 @@ pub fn row(item: &Value, url: Option<&str>) -> Value {
         // a Safe that doesn't say has one
         "hasPassword": item.get("has_password").and_then(Value::as_bool).unwrap_or(true),
         "hasOtp": item.get("has_otp").and_then(Value::as_bool).unwrap_or(false),
+        "hasPasskey": item.get("passkey").is_some_and(|p| p.is_object()),
     });
     if let Some(url) = url {
         row["url"] = json!(url);
@@ -180,8 +181,8 @@ mod tests {
         ]});
         let got = logins_for("https://example.com", &list);
         assert_eq!(got, json!([
-            {"id": "b", "title": "Main", "username": "y", "signInWith": null, "hasPassword": true, "hasOtp": false},
-            {"id": "a", "title": "Sub", "username": "z", "signInWith": {"provider": "google", "name": "Google"}, "hasPassword": false, "hasOtp": true}
+            {"id": "b", "title": "Main", "username": "y", "signInWith": null, "hasPassword": true, "hasOtp": false, "hasPasskey": false},
+            {"id": "a", "title": "Sub", "username": "z", "signInWith": {"provider": "google", "name": "Google"}, "hasPassword": false, "hasOtp": true, "hasPasskey": false}
         ]));
     }
 }

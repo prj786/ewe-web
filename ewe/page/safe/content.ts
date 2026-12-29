@@ -26,7 +26,6 @@ import {
   scopeOf,
   setFieldValue,
 } from './forms'
-import { installPasskeys } from './passkeys'
 import { stepUsername, type Captured } from './forms'
 import { accountAt, providerAt, providersOn } from './providers'
 import { TypedWatch } from './typed'
@@ -599,7 +598,6 @@ export function providerButton(id: string): HTMLElement | null {
 }
 
 export function installSafe(): void {
-  installPasskeys()
   window.addEventListener('keydown', onKeyDown, true)
   window.addEventListener('pointerdown', onPointerDown, true)
   document.addEventListener('focusin', (e) => void onFocusIn(e), true)
