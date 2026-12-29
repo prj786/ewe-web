@@ -23,7 +23,7 @@
  * 1. ewe tokens → Firefox's own tokens, so menus, panels and widgets follow.
  * 2. The window: frame, page, sidebar, command bar, compact mode, menus.
  *
- * Upstream ids and classes are Firefox 161's: check them on every rebase
+ * Upstream ids and classes are Firefox 162's: check them on every rebase
  * (tests/redesign.py fails when one is gone). Sizes and colours are ewe
  * tokens, never literals. */
 
@@ -519,6 +519,19 @@ sidebar-main {
 #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned]) {
   min-height: calc(var(--control-lg) + var(--space-xs)) !important;
   padding: 0 !important;
+}
+/* Firefox 162 opens and closes a row by its height ([height-animating] while
+   it moves). The row's fixed height would keep a closed tab standing there
+   and then drop it at once, so for that moment the height comes from what is
+   in the row. */
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned])[height-animating] {
+  --sidebar-motion-duration-enter: var(--dur-base);
+  --sidebar-motion-duration-exit: var(--dur-fast);
+  --sidebar-motion-easing: var(--ease-out);
+  min-height: 0 !important;
+}
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned])[height-animating] .tab-background {
+  min-height: calc(var(--control-lg) + var(--space-xs) - 2 * var(--space-xxs)) !important;
 }
 #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned]) .tab-background {
   margin-inline: 0 !important;

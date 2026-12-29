@@ -3,6 +3,23 @@
 `docs/REDESIGN.md` is the look. This file is how each feature is built, how
 it is tested, and what is next. Newest first.
 
+## 0.3.1-beta: Firefox 162 — 2026-12-29
+
+The owner: "update the firefox engine to 162 and release it". The engine goes
+from Gecko 161.0.1 to 162.0.2. Firefox 162 and 162.0.1 fix 115 security
+problems, about 60 of them rated high (MFSA 2026-136 and 2026-142).
+
+What you may notice: a tab's row in the sidebar slides open and shut
+instead of appearing and vanishing. Everything else looks as before; what
+Firefox changed under it, and what ewe did about it, is in
+`docs/UPSTREAM.md`.
+
+Tests, against the package: all of `tests/` that ran for 0.3.0-beta, plus
+`drm.py` (Widevine), `remote_ws.py`, `spike_remote.py` (no leaks) and
+`sites.py` (15 public sites, logged out, none refuses the browser). By hand:
+on Wayland with the GPU (in a headless `cage`), and a 0.3.0-beta profile
+opened by this build. Not tested: signed-in sites, video calls.
+
 ## 0.3.0-beta: a new home page, Safe as the account manager — 2026-12-29
 
 The owner: "its home page is messy. lets make it more beautifull. it should
