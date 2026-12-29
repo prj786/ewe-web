@@ -16,6 +16,7 @@ mod capture;
 mod remote;
 mod safe;
 mod theme;
+mod wallet;
 
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
@@ -39,16 +40,8 @@ fn safe_ok(v: &Value) -> bool {
 /// Safe's state for the inline list: not set up, locked, unreachable, or the
 /// logins that fit this origin (summaries only).
 fn safe_menu(origin: &str) -> Value {
-    let status = safe_client::call("status", json!({}), safe_client::FAST);
-    if !safe_ok(&status) {
-        let state = if status.get("error") == Some(&json!("not-set-up")) { "not-set-up" } else { "unavailable" };
+    if let Err(state) = safe_open_state() {
         return json!({ "state": state, "logins": [] });
-    }
-    if status.get("set_up") == Some(&json!(false)) {
-        return json!({ "state": "not-set-up", "logins": [] });
-    }
-    if status.get("locked") == Some(&json!(true)) {
-        return json!({ "state": "locked", "logins": [] });
     }
     let list = safe_client::call("list", json!({ "kind": "login" }), safe_client::FAST);
     if !safe_ok(&list) {
@@ -58,6 +51,100 @@ fn safe_menu(origin: &str) -> Value {
     let logins = safe::logins_for(origin, &list);
     let state = if logins.as_array().is_some_and(|a| a.is_empty()) { "empty" } else { "ready" };
     json!({ "state": state, "logins": logins })
+}
+
+/// Is Safe there and open? If not: "not-set-up", "locked" or "unavailable".
+fn safe_open_state() -> Result<(), &'static str> {
+    let status = safe_client::call("status", json!({}), safe_client::FAST);
+    if !safe_ok(&status) {
+        return Err(if status.get("error") == Some(&json!("not-set-up")) { "not-set-up" } else { "unavailable" });
+    }
+    if status.get("set_up") == Some(&json!(false)) {
+        return Err("not-set-up");
+    }
+    if status.get("locked") == Some(&json!(true)) {
+        return Err("locked");
+    }
+    Ok(())
+}
+
+/// The cards or addresses a page's field may take (names only).
+fn safe_wallet(origin: &str, kind: &str) -> Value {
+    let none = |state: &str| json!({ "state": state, "items": [] });
+    let Some(kind) = wallet::kind(kind).filter(|_| safe::origin_parts(origin).is_some()) else {
+        return none("empty");
+    };
+    if kind == "card" && !wallet::card_origin_ok(origin) {
+        return none("insecure");
+    }
+    if let Err(state) = safe_open_state() {
+        return none(state);
+    }
+    let list = safe_client::call("list", json!({ "kind": kind }), safe_client::FAST);
+    if !safe_ok(&list) {
+        return none(if list.get("error") == Some(&json!("locked")) { "locked" } else { "unavailable" });
+    }
+    let rows = wallet::rows(kind, &list);
+    json!({ "state": if rows.is_empty() { "empty" } else { "ready" }, "items": rows })
+}
+
+/// One card's or address's values, for one fill. Safe may want the password
+/// again before it gives a card (`[safe] confirm_cards`): its own prompt asks,
+/// naming the card and the site, and this waits for it.
+fn safe_wallet_fill(origin: &str, kind: &str, id: &str) -> Value {
+    let refuse = |message: &str| json!({ "ok": false, "message": message });
+    let Some(kind) = wallet::kind(kind).filter(|_| safe::origin_parts(origin).is_some()) else {
+        return refuse("Not a web page.");
+    };
+    if kind == "card" && !wallet::card_origin_ok(origin) {
+        return refuse("Safe fills cards only on secure (https) pages.");
+    }
+    let ask = || safe_client::call("fields", json!({ "item_id": id }), safe_client::FAST);
+    let mut reply = ask();
+    if reply.get("error") == Some(&json!("confirm-needed")) {
+        let list = safe_client::call("list", json!({ "kind": kind }), safe_client::FAST);
+        let rows = wallet::rows(kind, &list);
+        let Some(title) = rows.iter().find(|r| r["id"] == json!(id)).and_then(|r| r["title"].as_str()) else {
+            return refuse("That card is not in Safe any more.");
+        };
+        let reason = format!("Fill {title} on {}", safe::display_host(origin));
+        let confirmed = std::process::Command::new(tool("EWE_SAFE_BIN", "ewe-safe"))
+            .args(["confirm", "--ask", "--reason", &reason])
+            .output()
+            .ok()
+            .and_then(|out| serde_json::from_slice::<Value>(&out.stdout).ok())
+            .is_some_and(|v| safe_ok(&v));
+        if !confirmed {
+            return refuse("Safe did not fill the card.");
+        }
+        reply = ask();
+    }
+    if !safe_ok(&reply) {
+        return json!({ "ok": false, "error": reply.get("error"), "message": reply.get("message") });
+    }
+    match wallet::fill(kind, &reply) {
+        Some(fill) => json!({ "ok": true, "fill": fill }),
+        None => refuse("Safe has nothing to fill there."),
+    }
+}
+
+/// What the Safe panel shows: this page's logins, or what a search finds.
+fn safe_panel(origin: Option<&str>, query: &str) -> Value {
+    let none = |state: &str| json!({ "state": state, "site": [], "found": [] });
+    if let Err(state) = safe_open_state() {
+        return none(state);
+    }
+    let query = query.trim();
+    let (verb, args) = if query.is_empty() { ("list", json!({ "kind": "login" })) } else { ("search", json!({ "text": query })) };
+    let list = safe_client::call(verb, args, safe_client::FAST);
+    if !safe_ok(&list) {
+        return none(if list.get("error") == Some(&json!("locked")) { "locked" } else { "unavailable" });
+    }
+    if query.is_empty() {
+        let site = origin.map(|o| safe::logins_for(o, &list)).unwrap_or(json!([]));
+        return json!({ "state": "ready", "site": site, "found": [] });
+    }
+    json!({ "state": "ready", "site": [], "found": wallet::found(&list) })
 }
 
 /// A login's secret for a fill. Refused unless the login fits `origin` (the
@@ -270,6 +357,34 @@ fn handle(op: &str, args: &Value, theme_now: &Mutex<Option<Value>>) -> Result<Va
             }
             Ok(json!({ "ok": true, "logins": safe::logins_for(origin, &list) }))
         }
+        "safe.wallet" => Ok(safe_wallet(s("origin").ok_or("origin missing")?, s("kind").unwrap_or(""))),
+        "safe.wallet_fill" => Ok(safe_wallet_fill(
+            s("origin").ok_or("origin missing")?,
+            s("kind").unwrap_or(""),
+            s("id").ok_or("id missing")?,
+        )),
+        // The Safe panel (the person's own, in the sidebar; no page is
+        // involved). A copy is Safe's: it puts the value on the clipboard
+        // itself, keeps it out of the clipboard's history and clears it
+        // later. The value never comes here.
+        "safe.panel" => Ok(safe_panel(s("origin"), s("query").unwrap_or(""))),
+        "safe.copy" => {
+            let field = s("field").filter(|f| ["username", "password", "otp"].contains(f)).ok_or("bad field")?;
+            let reply = safe_client::call(
+                "copy",
+                json!({
+                    "id": s("id").ok_or("id missing")?,
+                    "field": field,
+                    "wayland_display": std::env::var("WAYLAND_DISPLAY").ok(),
+                }),
+                safe_client::FAST,
+            );
+            Ok(json!({
+                "ok": safe_ok(&reply), "error": reply.get("error"), "message": reply.get("message"),
+                "clearedAfter": reply.get("cleared_after"),
+            }))
+        }
+        "safe.lock" => Ok(json!({ "ok": safe_ok(&safe_client::call("lock", json!({}), safe_client::FAST)) })),
         "safe.menu" => Ok(safe_menu(s("origin").ok_or("origin missing")?)),
         "safe.reveal" => safe_reveal(
             s("origin").ok_or("origin missing")?,

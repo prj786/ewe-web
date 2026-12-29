@@ -143,6 +143,9 @@ export class EweSafeChild extends JSWindowActorChild {
         this.#inject();
         this.#sandbox?.__eweSafeKnown?.();
         return true;
+      case "EweSafe:Arm":
+        this.#inject();
+        return this.#sandbox?.__eweSafeArm?.() === true;
       case "EweSafe:Has":
         return this.#provider(msg.data?.provider) !== null;
       case "EweSafe:Press": {

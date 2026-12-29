@@ -31,6 +31,10 @@
  * secret is involved. On a page whose sign-in is that button alone, the list
  * hangs under it. A one-time code is offered by itself on a site Safe knows.
  *
+ * A card's or an address's field lists those (names only: "Visa •• 4242").
+ * The values come for one fill of the one picked, a card's only on a secure
+ * page and after Safe asked for the password when it wants to.
+ *
  * Against clickjacking (as in ewe-browser): a click counts only after the
  * list has stood still 500 ms and the pointer has moved over it since.
  */
@@ -40,6 +44,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   EweCore: "resource://ewe/EweCore.sys.mjs",
   EweSafePrompt: "resource://ewe/EweSafePrompt.sys.mjs",
   EweSafeSignIn: "resource://ewe/EweSafeSignIn.sys.mjs",
+  EweSidebar: "resource://ewe/EweSidebar.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -47,6 +52,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const XHTML = "http://www.w3.org/1999/xhtml";
 const CLICK_GUARD_MS = 500;
 const BLUR_CLOSE_MS = 200;
+const isWallet = kind => kind === "card" || kind === "address";
 const lists = new WeakMap();
 
 function el(doc, tag, attrs = {}, kids = []) {
@@ -102,16 +108,18 @@ class SafeList {
     }
     let menu;
     try {
-      menu = await lazy.EweCore.request("safe.menu", { origin, kind });
+      menu = await lazy.EweCore.request(isWallet(kind) ? "safe.wallet" : "safe.menu", { origin, kind });
     } catch {
-      menu = { state: "unavailable", logins: [] };
+      menu = { state: "unavailable", logins: [], items: [] };
     }
     if (ticket !== this.ticket || actor.origin() !== origin) {
       return; // a newer open, or the frame navigated meanwhile
     }
     const { EweSafe } = ChromeUtils.importESModule("resource://ewe/actors/EweSafeParent.sys.mjs");
-    const rows = this.#rows(menu, req.trigger, kind, EweSafe.known(origin), req.button === true);
-    EweSafe.lastOffer = { origin, kind, field: req.field, state: menu.state, logins: menu.logins };
+    const rows = isWallet(kind)
+      ? this.#walletRows(menu, req.trigger, kind)
+      : this.#rows(menu, req.trigger, kind, EweSafe.known(origin), req.button === true);
+    EweSafe.lastOffer = { origin, kind, field: req.field, state: menu.state, logins: menu.logins ?? menu.items };
     if (!rows.length) {
       this.close(actor);
       return;
@@ -164,10 +172,9 @@ class SafeList {
     if (r.kind === "new-password") {
       return; // typing a password of one's own: the offer stays until it is left
     }
-    r.filtered = !q
-      ? r.rows
-      : r.rows.filter(row => !row.login || `${row.login.title} ${row.login.username}`.toLowerCase().includes(q));
-    if (!r.filtered.some(row => row.login)) {
+    const says = row => (row.login ? `${row.login.title} ${row.login.username}` : row.item ? `${row.label} ${row.sub}` : null);
+    r.filtered = !q ? r.rows : r.rows.filter(row => says(row)?.toLowerCase().includes(q) ?? true);
+    if (!r.filtered.some(row => says(row) !== null)) {
       r.filtered = [];
     }
     r.selected = -1;
@@ -233,6 +240,27 @@ class SafeList {
       }
     }
     return rows;
+  }
+
+  /** A card's or an address's field: those Safe has. Locked, a card field
+   * says so; an address is nothing to interrupt a form for. */
+  #walletRows(menu, trigger, kind) {
+    if (menu.state === "ready") {
+      return [
+        ...menu.items.map(item => ({ type: kind, item, label: item.title || (kind === "card" ? "Card" : "Address"), sub: item.sub })),
+        { type: "app", label: "Open Safe" },
+      ];
+    }
+    if (menu.state === "locked" && (kind === "card" || trigger === "key")) {
+      return [{ type: "unlock", label: "Unlock Safe" }];
+    }
+    const note = {
+      empty: kind === "card" ? "No cards in Safe" : "No addresses in Safe",
+      insecure: "Safe fills cards only on secure pages",
+      "not-set-up": "Safe is not set up yet",
+      unavailable: "Safe is not running",
+    }[menu.state];
+    return trigger === "key" && note ? [{ type: "note", label: note }] : [];
   }
 
   #rows(menu, trigger, kind, known, button) {
@@ -431,6 +459,22 @@ class SafeList {
       if (actor.origin() === origin && !(await lazy.EweSafeSignIn.press(actor, row.login)) && row.login.username) {
         // no such button here: the username at least (a page that asks for it first)
         actor.sendAsyncMessage("ewe:safe-fill", { kind: "login", username: row.login.username });
+      }
+      return;
+    }
+    if (row.item) {
+      this.close(actor);
+      let reply;
+      try {
+        // (Safe may ask for the password here, in its own window)
+        reply = await lazy.EweCore.request("safe.wallet_fill", { origin, kind: r.kind, id: row.item.id });
+      } catch {
+        reply = null;
+      }
+      if (reply?.ok && actor.origin() === origin) {
+        actor.sendAsyncMessage("ewe:safe-wallet-fill", reply.fill);
+      } else if (!reply?.ok) {
+        lazy.EweSidebar.showToast(this.win, reply?.message || "Safe did not fill it", null, null);
       }
       return;
     }

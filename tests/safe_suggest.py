@@ -41,6 +41,7 @@ CALLS = []
 SAFE = {"locked": False}
 SECRETS = {"top-1": "old-password"}
 GENERATED = "Gen-erated-Pass-0042!"
+EXTRA = {}  # verb -> args -> reply, for the tests that build on this one
 
 
 def fake_safe(path, logins):
@@ -58,7 +59,9 @@ def fake_safe(path, logins):
                 logged["has_password"] = bool(args["password_value"])
                 logged["generated"] = args["password_value"] == GENERATED
             CALLS.append({"verb": verb, "args": logged})
-            if verb == "status":
+            if verb in EXTRA:
+                rep = EXTRA[verb](args)
+            elif verb == "status":
                 rep = {"ok": True, "set_up": True, "locked": SAFE["locked"]}
             elif verb == "list":
                 rep = {"ok": False, "error": "locked"} if SAFE["locked"] else {"ok": True, "items": logins}

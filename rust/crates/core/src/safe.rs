@@ -53,6 +53,23 @@ pub fn fits(page: &str, saved: &str) -> bool {
     port_ok && related(&ph, &sh)
 }
 
+/// A login as the browser's lists show it: never a secret.
+pub fn row(item: &Value, url: Option<&str>) -> Value {
+    let mut row = json!({
+        "id": item.get("id"), "title": item.get("title"), "username": item.get("username"),
+        // {"provider": "google", "name": "Google"}: the account this login
+        // goes through; null for most, and from a Safe before 0.7
+        "signInWith": item.get("sign_in_with").filter(|v| v.is_object()),
+        // a Safe that doesn't say has one
+        "hasPassword": item.get("has_password").and_then(Value::as_bool).unwrap_or(true),
+        "hasOtp": item.get("has_otp").and_then(Value::as_bool).unwrap_or(false),
+    });
+    if let Some(url) = url {
+        row["url"] = json!(url);
+    }
+    row
+}
+
 /// The logins for `origin`, best first (exact host before related).
 pub fn logins_for(origin: &str, list: &Value) -> Value {
     Value::Array(logins_ranked(origin, list).into_iter().map(|(v, _)| v).collect())
@@ -79,15 +96,7 @@ pub fn logins_ranked(origin: &str, list: &Value) -> Vec<(Value, bool)> {
             }
         }
         if let Some(rank) = best {
-            out.push((rank, json!({
-                "id": item.get("id"), "title": item.get("title"), "username": item.get("username"),
-                // {"provider": "google", "name": "Google"}: the account this
-                // login goes through; null for most, and from a Safe before 0.7
-                "signInWith": item.get("sign_in_with").filter(|v| v.is_object()),
-                // a Safe that doesn't say has one
-                "hasPassword": item.get("has_password").and_then(Value::as_bool).unwrap_or(true),
-                "hasOtp": item.get("has_otp").and_then(Value::as_bool).unwrap_or(false),
-            })));
+            out.push((rank, row(item, None)));
         }
     }
     out.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| {

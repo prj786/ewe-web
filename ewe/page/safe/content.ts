@@ -440,6 +440,16 @@ const typed = new TypedWatch({
   draft: (username, keep) => send({ op: 'draft', username: username.slice(0, FILTER_MAX), keep }),
 })
 
+/** Safe's panel in the sidebar is about to fill a login here: is there a
+ * place for it? The next fill goes to that form. */
+export function armLogin(): boolean {
+  const active = inputIn(document.activeElement)
+  const el = active !== null && classify(active, visible) === 'login' ? active : fieldFor('login')
+  if (el === null) return false
+  armed = { el, kind: 'login', at: Date.now() }
+  return true
+}
+
 function onSuggest(_event: Electron.IpcRendererEvent, value: unknown): void {
   if (isSafeSuggestState(value)) menu = value
 }
@@ -495,6 +505,11 @@ export function openSafeAt(target: Element | null, op: 'fill' | 'generate' | 'ke
     if (!(await pageState()).enabled) return
     const el = inputIn(target)
     const kind = el === null ? null : classify(el, visible)
+    const wallet = el === null || op !== 'key' ? null : listKind(el)
+    if (el !== null && wallet !== null && isWallet(wallet) && state !== null && enabledFor(state, wallet)) {
+      openList(el, wallet, 'key')
+      return
+    }
     const field = el !== null && kind !== null ? { el, kind } : op === 'key' ? firstField() : null
     if (field === null) {
       const button = op === 'key' ? [...providersOn(visible).values()][0] : undefined

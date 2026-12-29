@@ -1462,13 +1462,13 @@ menuitem.ewe-menu-note[disabled]:first-child {
  *     there are downloads to show, and its panel in the floating grammar */
 
 /* the button takes the blank that balances the row: the marks stay centred */
-#ewe-bottom:has(#ewe-dl:not([hidden])) .ewe-btn-space {
+#ewe-bottom:has(#ewe-dl:not([hidden]), #ewe-safe-btn) .ewe-btn-space {
   display: none;
 }
 #ewe-dl {
   position: relative;
 }
-#ewe-dl[open] {
+:is(#ewe-dl, #ewe-safe-btn)[open] {
   background: var(--ewe-quiet-strong);
   color: var(--text-primary);
 }
@@ -1530,7 +1530,7 @@ menuitem.ewe-menu-note[disabled]:first-child {
 }
 
 /* the panel: Firefox's panel part, filled from ewe (as Safe's are) */
-#ewe-dl-panel {
+:is(#ewe-dl-panel, #ewe-safe-panel) {
   appearance: none;
   background: transparent;
   border: 0;
@@ -1543,7 +1543,7 @@ menuitem.ewe-menu-note[disabled]:first-child {
   --panel-box-shadow-margin: var(--space-s);
   --panel-padding: 0;
 }
-#ewe-dl-panel[animate="open"] .ewe-dl {
+:is(#ewe-dl-panel, #ewe-safe-panel)[animate="open"] .ewe-dl {
   animation: ewe-dl-in var(--dur-base) var(--ease-out);
 }
 @keyframes ewe-dl-in {
@@ -1679,6 +1679,56 @@ menuitem.ewe-menu-note[disabled]:first-child {
 .ewe-dl .foot:hover {
   background: var(--glass-hover);
   color: var(--text-primary);
+}
+
+/* Safe's panel (EweSafePanel.sys.mjs): the same panel, its head a search
+ * field, a row's copies there when the row is */
+.ewe-safe-pop .search {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+.ewe-safe-pop .search::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+.ewe-safe-pop .list {
+  max-height: calc(var(--control-2xl) * 6);
+}
+.ewe-safe-pop .row[selected] {
+  background: var(--glass-hover);
+}
+.ewe-safe-pop .row .acts {
+  visibility: hidden;
+}
+.ewe-safe-pop .row:is([selected], :hover, :focus-within) .acts {
+  visibility: visible;
+}
+.ewe-safe-pop .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+}
+/* the design system's Button, md, primary */
+.ewe-safe-pop .primary {
+  appearance: none;
+  height: var(--control-md);
+  padding: 0 calc(var(--space-s) + var(--space-xs));
+  border: 0;
+  border-radius: var(--primary);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: var(--font-weight-medium, 500);
+}
+.ewe-safe-pop .primary:hover {
+  background: var(--accent-hover);
 }
 
 /* 2m. Split view by dragging (EweSplit.sys.mjs). While a tab is dragged

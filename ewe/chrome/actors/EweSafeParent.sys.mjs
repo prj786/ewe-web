@@ -48,9 +48,9 @@ function markHighValue(origin, type) {
 }
 
 // What the page script may do (ewe-browser's SafePageState): fill, the list
-// on focus (and by itself on a sign-in form), and captures for the save
-// prompt; cards and addresses next.
-const PAGE_STATE = { enabled: true, suggest: true, capture: true, cards: false, addresses: false };
+// on focus (and by itself on a sign-in form), captures for the save prompt,
+// and cards and addresses in their own fields.
+const PAGE_STATE = { enabled: true, suggest: true, capture: true, cards: true, addresses: true };
 
 export const EweSafe = {
   /** the last list opened (tests read it; never logged) */
@@ -152,6 +152,11 @@ export class EweSafeParent extends JSWindowActorParent {
         }
         await list()?.open(this, origin, req);
         return null;
+      case "wallet":
+        if (req.kind === "card" || req.kind === "address") {
+          await list()?.open(this, origin, { kind: req.kind, field: req.kind, rect: req.rect, trigger: req.trigger });
+        }
+        return null;
       case "move":
         list()?.move(this, req.rect ?? null);
         return null;
@@ -203,7 +208,6 @@ export class EweSafeParent extends JSWindowActorParent {
         return null;
       }
       default:
-        // wallet (cards, addresses) arrives with the next slice
         return null;
     }
   }
