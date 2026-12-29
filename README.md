@@ -7,7 +7,7 @@ is the successor of the Electron-based
 The plan and the reasons are RFC-013 in the ewe repo
 (`docs/RFC-013-browser-engine.md`).
 
-**Status: 0.3.1-beta** (Gecko 162.0.2), ewe's browser since ewe 0.54.
+**Status: 0.3.2-beta** (Gecko 162.0.2), ewe's browser since ewe 0.54.
 `docs/PHASE0.md` has the gates and what was measured, `docs/FEATURES.md`
 what has been built since.
 
