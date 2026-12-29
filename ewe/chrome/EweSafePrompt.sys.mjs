@@ -204,6 +204,10 @@ class SafePrompt {
     } else if (p.locked) {
       title = "Safe is locked. Unlock it to save.";
       buttons = [["unlock", "Unlock and save", true], ["dismiss", "Not now"]];
+    } else if (p.signInWith) {
+      // no password here: only how the person gets in
+      title = `Remember that you sign in with ${p.signInWith}?`;
+      buttons = [[p.mode, "Remember", true], ["dismiss", "Not now"], ["never", "Never for this site"]];
     } else if (p.mode === "update") {
       title = "Update the password in Safe?";
       buttons = [["update", "Update", true], ["dismiss", "Not now"]];
@@ -252,6 +256,9 @@ class SafePrompt {
       return;
     }
     if ((action === "save" || action === "update") && reply?.message) {
+      // from now on Safe knows this site
+      const { EweSafe } = ChromeUtils.importESModule("resource://ewe/actors/EweSafeParent.sys.mjs");
+      EweSafe.syncHighValue().catch(() => {});
       this.#flash(reply.message);
       return;
     }

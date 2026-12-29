@@ -34,6 +34,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   EwePeek: "resource://ewe/EwePeek.sys.mjs",
   EweHome: "resource://ewe/EweHome.sys.mjs",
   EweDownloads: "resource://ewe/EweDownloads.sys.mjs",
+  EweSafeSignIn: "resource://ewe/EweSafeSignIn.sys.mjs",
 });
 
 const SHEET = "resource://ewe/ewe.css";
@@ -250,6 +251,11 @@ function decorate(win) {
     lazy.EweDownloads.decorate(win);
   } catch (e) {
     console.error("ewe: downloads", e);
+  }
+  try {
+    lazy.EweSafeSignIn.decorate(win);
+  } catch (e) {
+    console.error("ewe: sign in with", e);
   }
 }
 

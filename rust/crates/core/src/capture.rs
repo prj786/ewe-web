@@ -52,6 +52,51 @@ pub struct Candidate {
     pub exact: bool,
 }
 
+/// The accounts a site's "Sign in with …" button may name, by the ids of
+/// safe_core::sso. The browser names one by its id; what is saved is the name
+/// from here, never a page's text.
+const PROVIDERS: &[(&str, &str)] = &[
+    ("google", "Google"),
+    ("apple", "Apple"),
+    ("microsoft", "Microsoft"),
+    ("github", "GitHub"),
+    ("gitlab", "GitLab"),
+    ("facebook", "Facebook"),
+    ("x", "X"),
+    ("linkedin", "LinkedIn"),
+    ("discord", "Discord"),
+    ("slack", "Slack"),
+];
+
+pub fn provider_name(id: &str) -> Option<&'static str> {
+    PROVIDERS.iter().find(|(p, _)| *p == id).map(|(_, name)| *name)
+}
+
+/// The person signed in to a site with `provider` (as `username`, "" when
+/// that wasn't seen): is there something to save? `logins` as in [`to_check`].
+pub fn decide_sign_in(provider: &str, username: &str, logins: &[(Value, bool)]) -> Decision {
+    let user = |l: &Value| l["username"].as_str().unwrap_or("").to_string();
+    let through = |l: &Value| l["signInWith"]["provider"].as_str().unwrap_or("").to_string();
+    let known = logins.iter().any(|(l, _)| {
+        through(l) == provider
+            && (username.trim().is_empty() || user(l).trim().is_empty() || same_user(&user(l), username))
+    });
+    if known {
+        return Decision::None;
+    }
+    // the same account, saved before Safe knew how it signs in
+    let same = logins
+        .iter()
+        .find(|(l, exact)| *exact && !username.trim().is_empty() && through(l).is_empty() && same_user(&user(l), username));
+    match same {
+        Some((l, _)) => Decision::Update {
+            id: l["id"].as_str().unwrap_or("").to_string(),
+            title: l["title"].as_str().unwrap_or("").to_string(),
+        },
+        None => Decision::Save,
+    }
+}
+
 pub fn same_user(a: &str, b: &str) -> bool {
     a.trim().to_lowercase() == b.trim().to_lowercase()
 }
@@ -105,6 +150,8 @@ pub struct Capture {
     pub kind: Kind,
     pub username: String,
     pub password: String,
+    /// The provider's id, for a sign-in with another account (no password).
+    pub sign_in_with: Option<String>,
     pub decision: Option<Decision>,
     pub at: Instant,
 }
@@ -172,7 +219,8 @@ pub fn prompt_json(id: &str, c: &Capture, host: &str, locked: bool) -> Value {
         Some(Decision::Update { title, .. }) => ("update", title.clone()),
         _ => ("save", host.to_string()),
     };
-    json!({ "promptId": id, "mode": mode, "host": host, "username": c.username, "title": title, "locked": locked })
+    let through = c.sign_in_with.as_deref().and_then(provider_name);
+    json!({ "promptId": id, "mode": mode, "host": host, "username": c.username, "title": title, "locked": locked, "signInWith": through })
 }
 
 #[cfg(test)]
@@ -213,6 +261,27 @@ mod tests {
     }
 
     #[test]
+    fn sign_in_decisions() {
+        let login = |id: &str, user: &str, through: Value, exact: bool| (json!({ "id": id, "title": id, "username": user, "signInWith": through }), exact);
+        let google = || json!({ "provider": "google", "name": "Google" });
+        assert_eq!(decide_sign_in("google", "sam@x.org", &[]), Decision::Save);
+        assert_eq!(decide_sign_in("google", "sam@x.org", &[login("a", "Sam@x.org", google(), true)]), Decision::None);
+        assert_eq!(decide_sign_in("google", "", &[login("a", "sam@x.org", google(), false)]), Decision::None);
+        // another account, or another provider, is another way in
+        assert_eq!(decide_sign_in("google", "kim@x.org", &[login("a", "sam@x.org", google(), true)]), Decision::Save);
+        assert_eq!(decide_sign_in("github", "sam@x.org", &[login("a", "sam@x.org", google(), true)]), Decision::Save);
+        // a password login of the same account learns it; another host's doesn't
+        assert_eq!(
+            decide_sign_in("google", "sam@x.org", &[login("a", "sam@x.org", Value::Null, true)]),
+            Decision::Update { id: "a".into(), title: "a".into() }
+        );
+        assert_eq!(decide_sign_in("google", "sam@x.org", &[login("a", "sam@x.org", Value::Null, false)]), Decision::Save);
+        assert_eq!(decide_sign_in("google", "", &[login("a", "sam@x.org", Value::Null, true)]), Decision::Save);
+        assert_eq!(provider_name("google"), Some("Google"));
+        assert_eq!(provider_name("Google <b>"), None, "only an id from the list");
+    }
+
+    #[test]
     fn captures_expire_and_wipe() {
         let caps = Captures::default();
         let id = caps.put(Capture {
@@ -220,6 +289,7 @@ mod tests {
             kind: Kind::Login,
             username: "sam".into(),
             password: "secret".into(),
+            sign_in_with: None,
             decision: Some(Decision::Save),
             at: Instant::now(),
         });
@@ -236,6 +306,7 @@ mod tests {
             kind: Kind::Signup,
             username: String::new(),
             password: "made-by-safe".into(),
+            sign_in_with: None,
             decision: None,
             at: Instant::now(),
         });

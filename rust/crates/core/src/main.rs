@@ -114,6 +114,7 @@ fn safe_generate(origin: &str) -> Value {
         kind: capture::Kind::Signup,
         username: String::new(),
         password: password.to_string(),
+        sign_in_with: None,
         decision: None,
         at: std::time::Instant::now(),
     });
@@ -160,6 +161,10 @@ fn safe_decide(mut c: capture::Capture) -> Value {
         return json!({ "mode": "none", "why": "list-failed" });
     }
     let ranked = safe::logins_ranked(&c.origin, &list);
+    if let Some(provider) = c.sign_in_with.clone() {
+        let decision = capture::decide_sign_in(&provider, &c.username, &ranked);
+        return offer(c, decision, &host);
+    }
     let mut candidates = Vec::new();
     for (login, exact) in capture::to_check(&c.username, &ranked, c.kind) {
         let id = login["id"].as_str().unwrap_or("").to_string();
@@ -177,13 +182,18 @@ fn safe_decide(mut c: capture::Capture) -> Value {
         });
     }
     let decision = capture::decide(&c.username, &candidates, c.kind);
+    offer(c, decision, &host)
+}
+
+/// The window's prompt for a decision; the capture stays here until settled.
+fn offer(mut c: capture::Capture, decision: capture::Decision, host: &str) -> Value {
     if decision == capture::Decision::None {
         return json!({ "mode": "none", "why": "already-saved" });
     }
     c.decision = Some(decision);
     let id = captures().put(c);
     let c = captures().take(&id).expect("just put");
-    let prompt = capture::prompt_json(&id, &c, &host, false);
+    let prompt = capture::prompt_json(&id, &c, host, false);
     captures().put_back(&id, c);
     prompt
 }
@@ -205,7 +215,11 @@ fn safe_settle(prompt_id: &str, action: &str) -> Value {
             json!({ "ok": true, "next": safe_decide(c) })
         }
         ("save", Some(capture::Decision::Save)) => {
-            let mut args = json!({ "kind": "login", "title": host, "url": [c.origin], "password_value": c.password });
+            let mut args = json!({ "kind": "login", "title": host, "url": [c.origin] });
+            match c.sign_in_with.as_deref() {
+                Some(p) => args["sign_in_with"] = json!(capture::provider_name(p)),
+                None => args["password_value"] = json!(c.password),
+            }
             if !c.username.is_empty() {
                 args["username"] = json!(c.username);
             }
@@ -217,9 +231,13 @@ fn safe_settle(prompt_id: &str, action: &str) -> Value {
             }
         }
         ("update", Some(capture::Decision::Update { id, .. })) => {
-            let reply = safe_client::call("edit", json!({ "id": id, "password_value": c.password }), safe_client::SLOW);
+            let (args, done) = match c.sign_in_with.as_deref() {
+                Some(p) => (json!({ "id": id, "sign_in_with": capture::provider_name(p) }), "Saved to Safe"),
+                None => (json!({ "id": id, "password_value": c.password }), "Password updated in Safe"),
+            };
+            let reply = safe_client::call("edit", args, safe_client::SLOW);
             if safe_ok(&reply) {
-                json!({ "ok": true, "message": "Password updated in Safe" })
+                json!({ "ok": true, "message": done })
             } else {
                 json!({ "ok": false, "message": reply.get("message").cloned().unwrap_or(json!("Safe could not update the login.")) })
             }
@@ -278,6 +296,25 @@ fn handle(op: &str, args: &Value, theme_now: &Mutex<Option<Value>>) -> Result<Va
                 kind: capture::Kind::parse(s("kind").unwrap_or("login")),
                 username: s("username").unwrap_or("").to_string(),
                 password: password.to_string(),
+                sign_in_with: None,
+                decision: None,
+                at: std::time::Instant::now(),
+            }))
+        }
+        // The person signed in here with Google (or another account), and it
+        // worked: offer to remember that. No password is involved.
+        "safe.capture_sign_in" => {
+            let origin = s("origin").ok_or("origin missing")?;
+            let provider = s("provider").ok_or("provider missing")?;
+            if safe::origin_parts(origin).is_none() || capture::provider_name(provider).is_none() {
+                return Ok(json!({ "mode": "none", "why": "bad-request" }));
+            }
+            Ok(safe_decide(capture::Capture {
+                origin: origin.to_string(),
+                kind: capture::Kind::Login,
+                username: s("username").unwrap_or("").trim().chars().take(1024).collect(),
+                password: String::new(),
+                sign_in_with: Some(provider.to_string()),
                 decision: None,
                 at: std::time::Instant::now(),
             }))

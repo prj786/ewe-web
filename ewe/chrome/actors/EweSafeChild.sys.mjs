@@ -21,6 +21,11 @@
 
 const PAGE_SCRIPT = "resource://ewe/page/safe-page.js";
 const QUERIES = new Set(["ewe:safe-page", "ewe:safe-passkey"]);
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, { setTimeout: "resource://gre/modules/Timer.sys.mjs" });
+
+const CHOOSE_EVERY_MS = 250;
+const CHOOSE_TRIES = 32;
 const LOGIN_EVENTS = new Set(["DOMFormHasPassword", "DOMInputPasswordAdded", "DOMPossibleUsernameInputAdded"]);
 
 export class EweSafeChild extends JSWindowActorChild {
@@ -100,7 +105,67 @@ export class EweSafeChild extends JSWindowActorChild {
     });
   }
 
+  /** A press the person asked for in Safe's list, on the page's own button:
+   * trusted, and allowed to open the provider's window, like theirs. */
+  #press(el) {
+    this.document.notifyUserGestureActivation();
+    el.click();
+  }
+
+  #provider(id) {
+    this.#inject();
+    return this.#sandbox?.__eweSafeProvider?.(String(id)) ?? null;
+  }
+
+  /** The provider's account chooser: the account picked in Safe's list, once
+   * it is there. Only a row that names exactly that account is pressed. */
+  async #choose({ attr, value }) {
+    const want = String(value ?? "").trim().toLowerCase();
+    if (!/^data-[a-z-]+$/.test(attr) || !want) {
+      return false;
+    }
+    for (let i = 0; i < CHOOSE_TRIES; i++) {
+      const row = [...(this.document?.querySelectorAll(`[${attr}]`) ?? [])].find(
+        e => e.getAttribute(attr).trim().toLowerCase() === want && e.getBoundingClientRect().height > 0
+      );
+      if (row) {
+        this.#press(row);
+        return true;
+      }
+      await new Promise(r => lazy.setTimeout(r, CHOOSE_EVERY_MS));
+    }
+    return false;
+  }
+
   receiveMessage(msg) {
+    switch (msg.name) {
+      case "EweSafe:Scan":
+        this.#inject();
+        this.#sandbox?.__eweSafeKnown?.();
+        return true;
+      case "EweSafe:Has":
+        return this.#provider(msg.data?.provider) !== null;
+      case "EweSafe:Press": {
+        const el = this.#provider(msg.data?.provider);
+        if (!el) {
+          return { ok: false };
+        }
+        if (el.localName === "iframe") {
+          return { ok: true, frame: true }; // the provider's own frame has the button
+        }
+        this.#press(el);
+        return { ok: true };
+      }
+      case "EweSafe:PressFirst": {
+        const el = this.document.querySelector('[role="button"], button');
+        if (el) {
+          this.#press(el);
+        }
+        return !!el;
+      }
+      case "EweSafe:Choose":
+        return this.#choose(msg.data ?? {}).catch(() => false);
+    }
     if (msg.name === "EweSafe:Open") {
       this.#inject();
       try {

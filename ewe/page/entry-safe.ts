@@ -6,7 +6,7 @@
 // into ewe/chrome/page/safe-page.js and run in every http(s) frame by the
 // EweSafe actor, in a sandbox that sees the page through Xrays (the same
 // isolation as Electron's isolated world).
-import { installSafe, openSafeAt, scanForLogin } from './safe/content'
+import { installSafe, openSafeAt, providerButton, scanForLogin, scanKnownSite } from './safe/content'
 
 installSafe()
 // Ctrl+Shift+L and the page menu: the actor calls this
@@ -20,3 +20,10 @@ installSafe()
 ;(globalThis as Record<string, unknown>).__eweSafeScan = (): void => {
   scanForLogin()
 }
+// a site Safe has a login for: its sign-in may be a button alone, or a code
+;(globalThis as Record<string, unknown>).__eweSafeKnown = (): void => {
+  scanKnownSite()
+}
+// the page's "Sign in with …" button (the actor presses it, not this script)
+;(globalThis as Record<string, unknown>).__eweSafeProvider = (id: string): HTMLElement | null =>
+  providerButton(id)

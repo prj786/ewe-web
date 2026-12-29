@@ -1374,7 +1374,8 @@ findbar {
 .ewe-safe-row.unlock {
   color: var(--text-secondary);
 }
-.ewe-safe-row.login + .ewe-safe-row.app {
+.ewe-safe-row.login + .ewe-safe-row.app,
+.ewe-safe-row.sso + .ewe-safe-row.app {
   margin-top: var(--space-xs);
   border-top: var(--border-width-1) solid var(--border-subtle);
   border-radius: 0 0 var(--secondary) var(--secondary);
