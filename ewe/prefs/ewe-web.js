@@ -44,6 +44,10 @@ pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
 pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
 pref("browser.urlbar.quicksuggest.enabled", false);
 pref("extensions.pocket.enabled", false);
+
+// --- The home page (ewe/chrome/home): its cards of the last pages are what
+// Settings → Home calls "Recent activity" (Firefox has it off) --------------
+pref("browser.newtabpage.activity-stream.feeds.section.highlights", true);
 pref("browser.discovery.enabled", false);
 pref("extensions.getAddons.showPane", false);
 

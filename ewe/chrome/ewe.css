@@ -992,6 +992,16 @@ split-view-footer,
   padding: calc((var(--icon-2xl) - var(--icon-md)) / 2);
   border-radius: var(--secondary);
   background-color: var(--glass-hover);
+  /* Firefox cuts a round hole in the icon for its small badge (tab, clock,
+     star). The badge is not shown here, so the hole was a dark dot on every
+     icon, and a bite out of the tile's top edge */
+  mask: none !important;
+}
+/* a site's own icon fills more of its tile than a glyph does */
+#urlbar .urlbarView-favicon[src^="page-icon:"] {
+  width: var(--icon-lg) !important;
+  height: var(--icon-lg) !important;
+  padding: calc((var(--icon-2xl) - var(--icon-lg)) / 2);
 }
 #urlbar .urlbarView-type-icon {
   display: none !important;
