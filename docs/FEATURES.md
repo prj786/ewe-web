@@ -3,6 +3,20 @@
 `docs/REDESIGN.md` is the look. This file is how each feature is built, how
 it is tested, and what is next. Newest first.
 
+## 0.3.2-beta: a new app icon — 2026-12-29
+
+The globe on a dark tile becomes a drawn compass over a globe, in the style
+of ewe 0.58's icons (Papirus in the scheme's colours, ewe's decision 107). In
+the dock and the launcher ewe paints its own copy of the drawing in your
+scheme; this one shows in the About window, on private pages and outside ewe.
+The engine is 0.3.1's, built again for the logo only: `ewe/branding` is part
+of it, so `--engine-of` does not apply.
+
+Tests, headless against the package: the 14 suites for pages, window, home,
+sidebar, downloads, Peek, split view, dragging, groups and Safe (164 checks).
+Not run again, as the engine did not change: `safe_passkeys.py`, `drm.py`,
+`remote_ws.py`, `spike_remote.py`, `sites.py`.
+
 ## 0.3.1-beta: Firefox 162 — 2026-12-29
 
 The owner: "update the firefox engine to 162 and release it". The engine goes
