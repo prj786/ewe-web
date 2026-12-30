@@ -8,7 +8,7 @@ Mozilla's signature, applies `patches/`), a fresh build image
 
 | Date | From → to | Patches | What needed work | Time |
 |---|---|---|---|---|
-| 2026-12-29 | 161.0.1 → 162.0.2 (ewe Web 0.3.1-beta) | 1, applied unchanged | two places in ewe's chrome, two ids in the tests | about 2 h 15, of it 1 h 10 the build (6 jobs, nice 15, peak 21.5 GB) |
+| 2026-12-29 | 161.0.1 → 162.0.2 (Web 0.3.1-beta) | 1, applied unchanged | two places in ewe's chrome, two ids in the tests | about 2 h 15, of it 1 h 10 the build (6 jobs, nice 15, peak 21.5 GB) |
 
 ## 161.0.1 → 162.0.2
 

@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""ewe Web's downloads (EweDownloads.sys.mjs): the button, its panel, and the
+"""Web's downloads (EweDownloads.sys.mjs): the button, its panel, and the
 record the dock reads. Headless, a throwaway profile, its own theme file,
 its own Downloads folder and record file, a local server that sends files
 slowly enough to watch.

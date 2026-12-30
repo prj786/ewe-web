@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """The window's own behaviour: fullscreen, dragging a tab, the panels beside
 the sidebar, split view's way in, the ewe account. Headless, a throwaway
-profile, its own theme file, a made-up ewe account and a stand-in ewe Sync.
+profile, its own theme file, a made-up ewe account and a stand-in Sync.
 
     python3 tests/window.py <browser binary> <out dir> [dark|light]
 
@@ -19,8 +19,8 @@ Checks, with screenshots:
   - History opens as a pane in ewe's look, with no "Import" promo
   - split view is a drag (tests/split_drag.py): no button in the top row, the
     drop zone over the page, idle
-  - the ewe account: the button shows who is signed in, its menu opens ewe
-    Sync, Settings has the same card, and signing out in ewe Sync shows here
+  - the ewe account: the button shows who is signed in, its menu opens
+    Sync, Settings has the same card, and signing out in Sync shows here
 Prints one JSON object; "verdict" holds the pass/fail per check.
 """
 
@@ -110,7 +110,7 @@ def main():
     os.makedirs(os.path.dirname(account))
     with open(account, "w") as f:
         json.dump(ACCOUNT, f)
-    # a stand-in for ewe Sync: it only writes down how it was called
+    # a stand-in for Sync: it only writes down how it was called
     called = os.path.join(tmp, "ewe-sync-called")
     sync = os.path.join(tmp, "ewe-sync")
     with open(sync, "w") as f:
@@ -302,7 +302,7 @@ def main():
                 time.sleep(0.25)
             how = open(called).read().strip() if os.path.exists(called) else None
             ok["account_shown_and_managed_in_ewe_sync"] = acc == {"letter": "A", "title": "ewe account: Ana Example"} \
-                and menu == ["Ana Example", "ana@example.org · cloud.example.org", "—", "Manage in ewe Sync"] and how == "--pane overview"
+                and menu == ["Ana Example", "ana@example.org · cloud.example.org", "—", "Manage in Sync"] and how == "--pane overview"
             b.navigate("about:preferences")
             time.sleep(2.5)
             # Marionette's page context is the first tab: bring it into view for the shot
@@ -314,8 +314,8 @@ def main():
                        firstInPane: c?.previousElementSibling?.localName };""")
             shot("6-settings-account")
             ok["account_in_settings"] = card["there"] and card["title"] == "ewe account" and "Ana Example" in (card["text"] or "") \
-                and "cloud.example.org" in (card["text"] or "") and card["row"] == "Manage in ewe Sync" and card["firstInPane"] == "moz-page-header"
-            # signing out in ewe Sync shows here, without a restart
+                and "cloud.example.org" in (card["text"] or "") and card["row"] == "Manage in Sync" and card["firstInPane"] == "moz-page-header"
+            # signing out in Sync shows here, without a restart
             os.remove(account)
             for _ in range(24):
                 if "not signed in" in js("return document.querySelector('#ewe-bottom .ewe-account').title"):
@@ -325,7 +325,7 @@ def main():
                 "title": js("return document.querySelector('#ewe-bottom .ewe-account').title"),
                 "glyph": js("return !!document.querySelector('#ewe-bottom .ewe-account svg')"),
                 "row": b.content("return document.querySelector('#ewe-account-card moz-box-button')?.getAttribute('label');")}
-            ok["sign_out_shows_here"] = outnow == {"title": "ewe account: not signed in", "glyph": True, "row": "Sign in with ewe Sync"}
+            ok["sign_out_shows_here"] = outnow == {"title": "ewe account: not signed in", "glyph": True, "row": "Sign in with Sync"}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     res["verdict"] = ok

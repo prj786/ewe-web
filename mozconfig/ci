@@ -14,7 +14,7 @@ ac_add_options --disable-bootstrap
 ac_add_options --with-wasi-sysroot=/usr/share/wasi-sysroot
 ac_add_options --with-ccache=sccache
 
-# ewe Web (owner, 2026-12-03: "call it ewe web instead of browser"). It
+# ewe Web, shown as "Web" since 0.4 (owner, 2026-12-03: "call it ewe web instead of browser"). It
 # installs beside the Electron ewe Browser, so every name is its own: the
 # binary, the Wayland app id (remoting name) and the profile folder.
 # MOZ_APP_PROFILE can only be set by browser/moz.configure (a patch); until

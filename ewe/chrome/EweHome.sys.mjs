@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * ewe Web's home page: about:home and about:newtab are ewe's own page
+ * Web's home page: about:home and about:newtab are ewe's own page
  * (owner, 2026-12-03: "one simple with search bar and most visited
  * webpages"), home/home.html. Firefox's page (activity stream) is not shown.
  *

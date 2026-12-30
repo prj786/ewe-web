@@ -1,4 +1,4 @@
-# ewe Web's own Rust: the sidecar (ewe-web-core) and, later, the CLI.
+# Web's own Rust: the sidecar (ewe-web-core) and, later, the CLI.
 # Its own workspace and lockfile, never inside Firefox's (RFC-013 §6.2).
 [workspace]
 resolver = "3"

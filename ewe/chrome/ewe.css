@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* ewe Web's look on Firefox's window (RFC-013 §6.5).
+/* Web's look on Firefox's window (RFC-013 §6.5).
  *
  * The owner's "Sidebar Browser" layout (2026-12-03), drawn the ewe way
  * (owner, third round: "natural, minimalistic; follow ewe design and
@@ -17,7 +17,7 @@
  * The workspace's colour shows as ewe's own slight glow (the gradient-glow
  * recipe, 8 % → 0), the dot by its name and its mark in the bottom row.
  *
- * Everything moves the way ewe Settings does: --dur-fast for a change of
+ * Everything moves the way Settings does: --dur-fast for a change of
  * colour, --dur-base with --ease-out for anything that comes or goes.
  *
  * 1. ewe tokens → Firefox's own tokens, so menus, panels and widgets follow.

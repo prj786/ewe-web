@@ -8,7 +8,7 @@
  *
  * 1. Every one of Firefox's pages, and the panels beside the sidebar
  *    (History, Bookmarks): ewe's type.
- * 2. Settings: what ewe Web does not have is not offered.
+ * 2. Settings: what Web does not have is not offered.
  *
  * Ids are Firefox 162's (browser/components/preferences): check them on
  * every rebase (tests/pages.py fails when one is gone). */
@@ -63,13 +63,13 @@
   setting-group[groupid="support"],
   /* Firefox's newsletter (new in 162) */
   setting-group[groupid="newsletter"],
-  /* "ewe Web recommends some security improvements": it would warn about
+  /* "Web recommends some security improvements": it would warn about
      ewe's own defaults (no Google Safe Browsing: rule 7) */
   setting-group[groupid="securityPrivacyStatus"],
   setting-group[groupid="securityPrivacyWarnings"],
   /* Mozilla's account and sync are not offered: the account is ewe's, shown
-     by EwePages (#ewe-account-card), managed in ewe Sync; the default browser
-     is set in ewe Settings → Default apps */
+     by EwePages (#ewe-account-card), managed in Sync; the default browser
+     is set in Settings → Default apps */
   setting-group[groupid="accountDisabled"],
   setting-group[groupid="account"],
   setting-group[groupid="sync"],
@@ -82,7 +82,7 @@
   setting-group[groupid="payments"],
   setting-group[groupid="addresses"],
   setting-group[groupid="personalInfo"],
-  /* ewe themes the browser (ewe Settings → Appearance); sizes are ewe's */
+  /* ewe themes the browser (Settings → Appearance); sizes are ewe's */
   setting-group[groupid="browserTheme"],
   setting-group[groupid="windowDensity"],
   /* the layout is ewe's: tabs are in the sidebar */

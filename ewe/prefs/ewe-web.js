@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// ewe Web's defaults (RFC-013 §6.4 rule 2: a pref before a patch).
+// Web's defaults (RFC-013 §6.4 rule 2: a pref before a patch).
 // Installed as browser/defaults/preferences/ewe-web.js, which loads after
 // Firefox's own firefox.js (in defaults/pref/ firefox.js would win). A user
 // can still change any of these in about:config unless ewe locks it later.
@@ -143,7 +143,7 @@ pref("browser.urlbar.groupLabels.enabled", false);
 // off and stays off: it took the sidebar in and out of the layout, so the
 // page was laid out again every time the pointer touched an edge.
 pref("browser.fullscreen.autohide", false, locked);
-// History's panel does not open with "Import to ewe Web" and a fox:
+// History's panel does not open with "Import to Web" and a fox:
 // import is in Settings
 pref("browser.tabs.firefox-view.importHistory.dismissed", true);
 // compact mode (Ctrl B): how the sidebar comes back — "slide" or "resize"

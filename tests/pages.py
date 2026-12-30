@@ -11,7 +11,7 @@ Checks, with screenshots of Settings:
     nothing of ewe in it (patches/0001-firefox-in-ua.patch)
   - Settings takes ewe's colours (accent, pane, cards, text), ewe's font and
     ewe's light or dark; so do websites (prefers-color-scheme)
-  - Settings offers nothing ewe Web does not have: no "managed by your
+  - Settings offers nothing Web does not have: no "managed by your
     organization", no Mozilla account, no password manager, no AI controls,
     no Firefox themes or tab layout, no security nag; import and backup stay,
     and the account in their pane is ewe's (tests/window.py signs one in)
@@ -144,7 +144,7 @@ def main():
             ok["settings_light_or_dark"] = look["dark"] == (variant == "dark") and look["scheme"] == variant
             shot(f"1-settings-{variant}")
 
-            # 4. what ewe Web does not have is not offered; the rest is
+            # 4. what Web does not have is not offered; the rest is
             gone = {}
             for pane in ("paneSync", "paneHome", "panePrivacy", "paneAppearance", "paneTabsBrowsing", "panePermissionsData", "paneAbout"):
                 goto(pane)
@@ -164,13 +164,13 @@ def main():
             res["first_pane"] = page("""const c = document.getElementById('ewe-account-card');
               return { card: c?.querySelector('moz-fieldset')?.getAttribute('label'), row: c?.querySelector('moz-box-button')?.getAttribute('label'),
                        after: c?.previousElementSibling?.localName };""")
-            ok["account_is_ewes"] = res["first_pane"] == {"card": "ewe account", "row": "Sign in with ewe Sync", "after": "moz-page-header"}
+            ok["account_is_ewes"] = res["first_pane"] == {"card": "ewe account", "row": "Sign in with Sync", "after": "moz-page-header"}
 
             # 6. the layout cannot be switched away
             ok["layout_locked"] = js("return Services.prefs.prefIsLocked('sidebar.verticalTabs') && Services.prefs.prefIsLocked('sidebar.revamp')"
                                      " && Services.prefs.getBoolPref('sidebar.verticalTabs')")
 
-            # 6b. memory (owner 2026-12-05, high RAM): the defaults ewe Web ships.
+            # 6b. memory (owner 2026-12-05, high RAM): the defaults Web ships.
             # Marionette puts its own default over some (the tab unloader: off) and
             # keeps the one it replaced, so that is the one read where it did
             res["memory_prefs"] = js("""const d = Services.prefs.getDefaultBranch('');

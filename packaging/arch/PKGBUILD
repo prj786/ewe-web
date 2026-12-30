@@ -1,4 +1,4 @@
-# ewe Web for ewe's pacman repository, [ewe] (owner, 2026-12-04: ewe Web is
+# Web for ewe's pacman repository, [ewe] (owner, 2026-12-04: Web is
 # ewe's default browser, a pacman package `ewe` depends on). The same app
 # folder as the AppImage: tools/package.sh builds it, then runs makepkg on
 # this file with EWE_APPDIR pointing at the AppDir it made. Not built from
@@ -6,7 +6,7 @@
 pkgname=ewe-web
 pkgver=@PKGVER@
 pkgrel=1
-pkgdesc="ewe Web, ewe's web browser: Firefox's engine in ewe's window"
+pkgdesc="Web, ewe's web browser: Firefox's engine in ewe's window"
 arch=(x86_64)
 url="https://github.com/prj786/ewe-web"
 license=(MPL-2.0)

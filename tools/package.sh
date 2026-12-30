@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ewe Web's release files: the pacman package for ewe's repository [ewe]
+# Web's release files: the pacman package for ewe's repository [ewe]
 # (owner, 2026-12-04: the default browser, `ewe` depends on it), and for any
 # other Arch an AppImage with the eep card that names it (RFC-010).
 #
@@ -19,12 +19,12 @@
 #    file's name is free, the card's `name` is what eep shows): the
 #    release's address, the GitHub repository eep asks for updates, the
 #    file's sha256 and size, the icon. Drop it into /Applications, or
-#    `eep add` it, and eep installs ewe Web.
+#    `eep add` it, and eep installs Web.
 #
 # 6. the pacman package (packaging/arch/PKGBUILD, makepkg on the AppDir)
 #
 # Out: $ROOT/package/ewe-web-<version>-x86_64.AppImage, ewe-web.eep,
-# ewe-web-<pkgver>-1-x86_64.pkg.tar.zst, SHA256SUMS. VERSION is ewe Web's own
+# ewe-web-<pkgver>-1-x86_64.pkg.tar.zst, SHA256SUMS. VERSION is Web's own
 # (X.Y.Z-beta); the Gecko version is upstream.toml's.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -34,7 +34,7 @@ if [ "${1:-}" = --engine-of ]; then
 fi
 flavour=${1:-dev}
 APP=ewe-web
-NAME="ewe Web"
+NAME="Web"
 REPO_SLUG=${EWE_WEB_REPO:-prj786/ewe-web}
 EWE_VERSION=$(tr -d ' \n' < "$REPO/VERSION")
 TAG=v$EWE_VERSION
@@ -160,4 +160,4 @@ PKG=$APP-$PKGVER-1-x86_64.pkg.tar.zst
 rm -rf "$pkgwork"
 
 (cd "$out" && sha256sum "$FILE" "$CARD" "$PKG" > SHA256SUMS)
-log "ewe Web $EWE_VERSION (Gecko $VERSION): $out/$PKG, $out/$FILE ($((size / 1048576)) MB), $out/$CARD"
+log "Web $EWE_VERSION (Gecko $VERSION): $out/$PKG, $out/$FILE ($((size / 1048576)) MB), $out/$CARD"

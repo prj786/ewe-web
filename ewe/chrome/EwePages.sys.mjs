@@ -7,7 +7,7 @@
  * split view's tab picker, …) follow ewe, like the window around them.
  *
  * They were Firefox's: white or Firefox-grey with a purple accent, whatever
- * ewe's theme was, and Settings offered things ewe Web does not have
+ * ewe's theme was, and Settings offered things Web does not have
  * (a Mozilla account, Firefox's password manager, AI controls, …).
  *
  * Two user style sheets, registered with Firefox's style-sheet service so
@@ -96,8 +96,8 @@ function tokenNames() {
 }
 
 // Settings' first pane, "Account and sync": Mozilla's account is not offered
-// (pages.css), ewe's is shown. Who is signed in comes from ewe Sync through
-// the sidecar; the row opens ewe Sync, where the account is managed (rule 6:
+// (pages.css), ewe's is shown. Who is signed in comes from Sync through
+// the sidecar; the row opens Sync, where the account is managed (rule 6:
 // nothing else has an account or a sync button). Built from the page's own
 // elements, so it looks like the cards under it; put right after the pane's
 // heading, outside the part of the pane Firefox redraws.
@@ -107,19 +107,19 @@ const accountCards = new Set(); // WeakRef<Element>
 
 function accountText() {
   if (!account) {
-    return "Nobody is signed in to ewe on this computer. Sign in with ewe Sync.";
+    return "Nobody is signed in to ewe on this computer. Sign in with Sync.";
   }
   let where = "";
   try {
     where = account.server ? new URL(account.server).host : "";
   } catch {}
   const who = [account.name, account.email].filter(Boolean).join(" · ");
-  return `Signed in as ${who}${where ? ` on ${where}` : ""}. The account is managed in ewe Sync.`;
+  return `Signed in as ${who}${where ? ` on ${where}` : ""}. The account is managed in Sync.`;
 }
 
 function fillAccountCard(card) {
   card.querySelector("moz-fieldset")?.setAttribute("description", accountText());
-  card.querySelector("moz-box-button")?.setAttribute("label", account ? "Manage in ewe Sync" : "Sign in with ewe Sync");
+  card.querySelector("moz-box-button")?.setAttribute("label", account ? "Manage in Sync" : "Sign in with Sync");
 }
 
 function addAccountCard(doc) {
@@ -307,7 +307,7 @@ export const EwePages = {
   },
 
   /**
-   * Who is signed in to ewe (or null), and what opens ewe Sync. Settings pages
+   * Who is signed in to ewe (or null), and what opens Sync. Settings pages
    * that are open follow.
    */
   setAccount(who, manage) {

@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""ewe Web's home page (about:home, about:newtab: ewe/chrome/home/,
+"""Web's home page (about:home, about:newtab: ewe/chrome/home/,
 EweHome.sys.mjs). Headless, a throwaway profile, its own theme file, a local
 site to visit.
 

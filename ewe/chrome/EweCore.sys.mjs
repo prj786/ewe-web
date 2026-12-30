@@ -20,7 +20,7 @@ export const EweCore = {
   proc: null,
   // the last value of each event, for whoever starts listening late
   theme: null,
-  // who is signed in to ewe: { name, email, server }, or null (ewe Sync's own
+  // who is signed in to ewe: { name, email, server }, or null (Sync's own
   // file, read and watched by the sidecar)
   account: null,
   nextId: 1,
