@@ -29,9 +29,9 @@ const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 
 /**
- * ewe's motion, as ewe Settings and the other apps move: `--dur-base` with
+ * ewe's motion, as Settings and the other apps move: `--dur-base` with
  * `--ease-out`, a fade and a 4 px (`--space-xs`) slide. Read from the live
- * tokens, so the animation speed set in ewe Settings applies here too.
+ * tokens, so the animation speed set in Settings applies here too.
  */
 export function motion(win) {
   const cs = win.getComputedStyle(win.document.documentElement);
@@ -256,8 +256,8 @@ export function renderAccount(win, api) {
   btn.setAttribute("aria-label", label);
 }
 
-/** Its menu: who it is, and ewe Sync to manage it (the account and sync are
- * ewe Sync's: nothing here signs in or syncs). */
+/** Its menu: who it is, and Sync to manage it (the account and sync are
+ * Sync's: nothing here signs in or syncs). */
 function openAccount(win, anchor, api) {
   const doc = win.document;
   doc.getElementById("ewe-account-menu")?.remove();
@@ -286,11 +286,11 @@ function openAccount(win, anchor, api) {
       row(more);
     }
     menu.append(doc.createXULElement("menuseparator"));
-    row("Manage in ewe Sync", () => api.manageAccount());
+    row("Manage in Sync", () => api.manageAccount());
   } else {
     row("Not signed in to ewe");
     menu.append(doc.createXULElement("menuseparator"));
-    row("Sign in with ewe Sync", () => api.manageAccount());
+    row("Sign in with Sync", () => api.manageAccount());
   }
   doc.getElementById("mainPopupSet").append(menu);
   menu.openPopup(anchor, "before_start");

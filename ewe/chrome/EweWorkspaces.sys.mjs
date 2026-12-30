@@ -31,7 +31,7 @@ const WS_KEY = "ewe-workspaces";
 const TAB_WS_KEY = "ewe-ws";
 
 // Workspace colours are theme tokens (owner, 2026-12-03: every colour from
-// ewe Settings and the global theme). The keys are what a saved workspace
+// Settings and the global theme). The keys are what a saved workspace
 // stores; the order is the order new workspaces take them, far hues first.
 export const WS_COLORS = {
   ewellow: "var(--accent)",

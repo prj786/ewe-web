@@ -15,7 +15,7 @@ rm -rf "$app/ewe-chrome"
 cp -r "$repo/ewe/chrome" "$app/ewe-chrome"
 # app defaults load AFTER Firefox's own firefox.js (Arch puts its vendor.js
 # here too); in defaults/pref/ firefox.js would override them
-# (ewe-browser.js: the same file under the name it had before ewe Web)
+# (ewe-browser.js: the same file under the name it had before Web)
 rm -f "$app/defaults/pref/ewe-browser.js" "$app/browser/defaults/preferences/ewe-browser.js"
 install -Dm644 "$repo/ewe/prefs/ewe-web.js" "$app/browser/defaults/preferences/ewe-web.js"
 install -Dm644 "$repo/ewe/prefs/policies.json" "$app/distribution/policies.json"

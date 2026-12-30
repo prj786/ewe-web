@@ -1,7 +1,27 @@
-# What ewe Web does, and how — the waves since Phase 0
+# What Web does, and how — the waves since Phase 0
 
 `docs/REDESIGN.md` is the look. This file is how each feature is built, how
 it is tested, and what is next. Newest first.
+
+## 0.4.0-beta: called Web, ewe's new logo — 2026-12-30
+
+The owner, for ewe 0.59: "remove ewe icons and use original icons for default
+apps … just call them with real names". The browser is **Web** in the launcher,
+the About window, its menus and dialogs. Its icon is Papirus's web browser
+drawing (GPL-3.0), and the home page wears ewe's new logo, a sheep of five tiled
+windows whose head follows the accent.
+
+Nothing else moves: the package, the binary, the desktop id and the profile are
+`ewe-web` as before, and searching for "ewe" in the launcher still finds it. The
+engine is 0.3.2's Gecko 162.0.2, built again because its name and logo are part
+of `ewe/branding`. A change of the name needs `tools/build.sh dev configure`
+first: a plain build keeps the old one.
+
+Tests, headless against the package: the 14 suites for pages, window, home,
+sidebar, downloads, Peek, split view, dragging, groups and Safe (164 checks); the
+home page in Ewe Dark and Ewe Light. Not run again, as the engine did not
+change: `safe_passkeys.py`, `drm.py`, `remote_ws.py`, `spike_remote.py`,
+`sites.py`.
 
 ## 0.3.2-beta: a new app icon — 2026-12-29
 
@@ -255,7 +275,7 @@ pc ewe web with separated workspace. also it needs a bit refactor. i want
 split view with drag and dropping not with button click. als we need to work
 on popups better safe integration like asking to save into safe. suggest
 password, if he sees or recognise safe suggestion for login with it." Asked,
-and answered: ewe Web is a **pacman package in [ewe]** that `ewe` depends on
+and answered: Web is a **pacman package in [ewe]** that `ewe` depends on
 (not only the eep card), and it is released when done.
 
 ### ewe's browser
@@ -278,7 +298,7 @@ JavaScript under the new CSS.
 `--ewe-remote-workspace <computer>` (an id or a name) opens that computer's
 workspace: ewe's Remote page calls it. A command-line handler of ewe's own,
 registered at start-up (`EweBrowser.sys.mjs`, category `a-ewe`, before
-Firefox's); a running ewe Web gets the flag from the second launch and opens
+Firefox's); a running Web gets the flag from the second launch and opens
 no window of its own. Ctrl Alt → / ← are the next / previous workspace (the
 Electron browser's keys): ewe's four-finger swipe sends them to the window.
 
@@ -412,31 +432,31 @@ Safe fill 7, save 7, suggest 10, the remote spike 8; `cargo test` 20.
 
 - Firefox's own proxy error page in a remote tab that cannot connect says
   "contact your network administrator": ewe's own page, naming the computer.
-- eep's catalog still lists ewe Web as an AppImage; its index only knows
+- eep's catalog still lists Web as an AppImage; its index only knows
   Arch's own repositories, not [ewe].
 - Drag a link (not only a tab) onto the page to open it beside.
 
 ## 0.1.0-beta, 2026-12-03
 
-### ewe Web, its home page, its downloads, an eep app — the same evening
+### Web, its home page, its downloads, an eep app — the same evening
 
 The owner: "add home page ewe like one simple with search bar and most
 visited webpages, also its own download view which will work with dock.
 after that lets release it. call it ewe web instead of browser. it should be
 eep package. so i can install it here with my os". Asked, and answered: the
 build without PGO for this first release (PGO + LTO next), the dock taught
-to read ewe Web's downloads (dock 1.7.0, in an ewe patch release), the
+to read Web's downloads (dock 1.7.0, in an ewe patch release), the
 repository renamed `prj786/ewe-web`.
 
 ### The name
 
-**ewe Web.** The binary, the Wayland app id, the launcher entry and the icon
+**Web.** The binary, the Wayland app id, the launcher entry and the icon
 are `ewe-web`; the sidecar is `ewe-web-core`; the profile is
 `<vendor>/ewe-web` (`~/.mozilla/ewe-web`). It installs beside the Electron
 ewe Browser, which keeps every name of its own (and stays what `ewe`
 depends on for now). Firefox's own words for itself come from the branding
 (`ewe/branding/locales/en-US/brand.ftl`): Settings, the About box and the
-window title say ewe Web. The build cache keeps its folder
+window title say Web. The build cache keeps its folder
 (`~/.cache/ewe-browser-next`).
 
 ### The home page
@@ -490,7 +510,7 @@ click, removing one; the empty line; Settings → Home hiding both.
 ### Downloads, and the dock
 
 Firefox's downloads panel hangs from a toolbar button ewe does not have.
-ewe Web has its own (`EweDownloads.sys.mjs`, section 2l of `ewe.css`):
+Web has its own (`EweDownloads.sys.mjs`, section 2l of `ewe.css`):
 
 - **A button in the sidebar's bottom row**, in the blank that balances it
   (the workspace marks keep their place), while there are downloads to
@@ -518,7 +538,7 @@ the Electron browser writes for it (`{version: 1, entries: [{id, url,
 filename, path, mime, received, total, speed, status, started, ended}]}`,
 newest first, times in ms, `progressing | paused | completed | cancelled |
 interrupted`), written atomically, at most once a second while anything
-runs. ewe Web's own file, not the Electron browser's: the two browsers would
+runs. Web's own file, not the Electron browser's: the two browsers would
 overwrite each other's rows. Dock 1.7.0 reads both files, merges them
 newest first, and a click on a running row brings forward the browser it
 runs in. Firefox forgets finished downloads at a restart; the record keeps
@@ -531,11 +551,11 @@ started"; the running row; pause, resume, landing; newest first; the record
 while running and when done (whole size, an end time); cancel and try
 again; a private window's download kept out; Clear. The dock's side was
 checked in ewe's nested shell (`ewe-smoke`): its button and ring come from
-ewe Web's record.
+Web's record.
 
 ### An eep app
 
-ewe Web is installed and updated by eep (RFC-010), as an AppImage
+Web is installed and updated by eep (RFC-010), as an AppImage
 (`source = "appimage"` in eep's card format, eep 0.4+): eep runs it once with
 `--appimage-extract` and starts it from the tree, so nothing needs FUSE.
 
@@ -601,11 +621,11 @@ the desktop; Settings → Appearance → Website appearance still overrides it.
 |---|---|
 | "Your browser is being managed by your organization" | ewe's `policies.json` only switches Mozilla's services off |
 | Mozilla account, sync | the account is ewe's: see "The ewe account" below |
-| "Make default" (and its fox) | ewe Settings → Default apps |
+| "Make default" (and its fox) | Settings → Default apps |
 | Passwords and autofill | Safe (decision 40) |
 | AI controls | nothing in it is on (`browser.preferences.aiControls`) |
 | "ewe Browser recommends some security improvements" | it warned about ewe's own defaults (no Google Safe Browsing: rule 7) |
-| Browser theme, density | ewe Settings themes the browser |
+| Browser theme, density | Settings themes the browser |
 | Horizontal / vertical tabs | the sidebar is built on vertical tabs; the two prefs are locked |
 | Recommendations, data collection, Mozilla's help and feedback | off in this build, or Mozilla's own |
 
@@ -718,15 +738,15 @@ page in view is half of a pair; pressed again it goes back to one page.
 **The ewe account.** Who is signed in to ewe is shown by a button at the
 bottom of the sidebar (the first letter of the name; a person's outline when
 nobody is) and by a card at the top of Settings → Account and sync. Both lead
-to ewe Sync (`ewe-sync --pane overview`), where the account is managed:
-nothing in the browser signs in or syncs (rule 6). The sidecar reads ewe
+to Sync (`ewe-sync --pane overview`), where the account is managed:
+nothing in the browser signs in or syncs (rule 6). The sidecar reads
 Sync's own file (`~/.config/ewe/cloud.json`: the same file and fields as the
 Electron browser's `ewe-account.ts`) and watches it, so signing in or out in
-ewe Sync shows in the browser at once. `account.get`, `account.manage` and
+Sync shows in the browser at once. `account.get`, `account.manage` and
 the `account` event are the sidecar's (`rust/crates/core/src/account.rs`).
 
 Test: `python3 tests/window.py <binary> <out> [dark|light]` — 14 checks, with
-a made-up account and a stand-in ewe Sync: fullscreen from a docked and from
+a made-up account and a stand-in Sync: fullscreen from a docked and from
 a compact window, the sidebar over the page, a page's own fullscreen, the
 command bar in fullscreen, Firefox's own drag placing (a list tab and a
 pinned site), the History pane, the split button, the account button, its
@@ -807,5 +827,5 @@ Betterfox's; what it keeps is smooth scrolling); no content blocker shipped
   protection for this site): there is no way to it without the toolbar.
 - Peek: keep its place across a restart; over a split pair, show both panes
   under it.
-- Settings: a row that opens Safe where Passwords was; ewe Sync where the
+- Settings: a row that opens Safe where Passwords was; Sync where the
   account was, once sync is built for this browser.

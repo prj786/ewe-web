@@ -19,7 +19,7 @@ ac_add_options --disable-bootstrap
 ac_add_options --with-wasi-sysroot=/usr/share/wasi-sysroot
 ac_add_options --with-ccache=sccache
 
-# ewe Web (see mozconfig/dev for the why of each name)
+# Web (see mozconfig/dev for the why of each name)
 ac_add_options --with-branding=browser/branding/ewe
 ac_add_options --with-app-name=ewe-web
 ac_add_options --with-app-basename=ewe-web

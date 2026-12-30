@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * ewe Web's home page (about:home, about:newtab; EweHome.sys.mjs). It runs
+ * Web's home page (about:home, about:newtab; EweHome.sys.mjs). It runs
  * in the parent process with chrome privileges, like Settings, so it asks
  * Firefox directly: the most visited sites and the last pages from Places
  * (with the same blocked list as Firefox's own new tab), suggestions from

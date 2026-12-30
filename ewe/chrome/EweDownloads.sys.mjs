@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * ewe Web's downloads (owner, 2026-12-03: "its own download view which will
+ * Web's downloads (owner, 2026-12-03: "its own download view which will
  * work with dock").
  *
  * In the window: a button in the sidebar's bottom row while there are

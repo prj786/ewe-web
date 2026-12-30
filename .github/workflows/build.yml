@@ -1,4 +1,4 @@
-# G5 (RFC-013): can a free GitHub runner build ewe Web? One job, the CI
+# G5 (RFC-013): can a free GitHub runner build Web? One job, the CI
 # flavour (no PGO, no debug symbols), inside the same Arch image as local
 # builds. Manual for now; Phase 1 adds the package and the release.
 name: build

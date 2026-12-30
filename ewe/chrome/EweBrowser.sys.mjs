@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * ewe Web's chrome (RFC-013 §6): loaded once per app (tools/spike/ewe.cfg,
+ * Web's chrome (RFC-013 §6): loaded once per app (tools/spike/ewe.cfg,
  * before any window), it decorates every browser window with the ewe look
  * (ewe.css + live tokens) and its parts, each a module of its own:
  *
@@ -72,9 +72,9 @@ function applyTheme(win) {
 
 /* ---------------------------------------------------------------- the sidebar's API */
 
-/** The ewe account is managed in ewe Sync: open it there. */
+/** The ewe account is managed in Sync: open it there. */
 function manageAccount() {
-  lazy.EweCore.request("account.manage").catch(e => console.error("ewe: ewe Sync did not open", e));
+  lazy.EweCore.request("account.manage").catch(e => console.error("ewe: Sync did not open", e));
 }
 
 /** Ctrl B / the toggle: docked ↔ compact (the card slides over the sidebar).
@@ -172,7 +172,7 @@ function addKeys(win) {
 // `--ewe-remote-workspace <computer>`: ewe's Remote page asks for a remote
 // workspace (RemoteState.qml's "Browse from"). A command-line handler of
 // ewe's own, registered at start-up, before Firefox's (its category entry
-// sorts first); a running ewe Web gets the flag from the second launch.
+// sorts first); a running Web gets the flag from the second launch.
 const CLH_CID = Components.ID("{6f0d6a8e-5a8b-4b0e-9a63-7f2c1e0de5a1}");
 const CLH_CONTRACT = "@ewe.dev/web/command-line-handler;1";
 
@@ -189,7 +189,7 @@ const commandLine = {
     if (!id) {
       return;
     }
-    // a window opens as usual on a first launch; a running ewe Web opens none
+    // a window opens as usual on a first launch; a running Web opens none
     if (cmdLine.state === Ci.nsICommandLine.STATE_REMOTE_AUTO || cmdLine.state === Ci.nsICommandLine.STATE_REMOTE_EXPLICIT) {
       cmdLine.preventDefault = true;
     }
@@ -212,7 +212,7 @@ const commandLine = {
 function registerCommandLine() {
   const registrar = Components.manager.QueryInterface(Ci.nsIComponentRegistrar);
   if (!registrar.isCIDRegistered(CLH_CID)) {
-    registrar.registerFactory(CLH_CID, "ewe Web command line", CLH_CONTRACT, commandLine);
+    registrar.registerFactory(CLH_CID, "Web command line", CLH_CONTRACT, commandLine);
   }
   Services.catMan.addCategoryEntry("command-line-handler", "a-ewe", CLH_CONTRACT, false, true);
 }

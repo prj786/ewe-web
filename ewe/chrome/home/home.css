@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* ewe Web's home page. Every colour, size and duration is an ewe token: the
+/* Web's home page. Every colour, size and duration is an ewe token: the
  * live ones, --ewe-*, from the sheet EwePages.sys.mjs generates for
  * Firefox's own pages (about:home is one), so the page changes with the
  * theme like the window around it. Until that sheet is there (the first
@@ -68,6 +68,15 @@ body {
   margin-block-end: var(--ewe-space-md);
   background: var(--ewe-text-primary);
   mask: url("chrome://ewe/content/ewe-mark.svg") center / contain no-repeat;
+}
+/* its head is ewe itself: the accent, a step darker on a light scheme (plain
+ * gold is too pale there), as the shell's EweMark has it */
+#hello .mark::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: light-dark(var(--ewe-accent-pressed, currentColor), var(--ewe-accent, currentColor));
+  mask: url("chrome://ewe/content/ewe-mark-head.svg") center / contain no-repeat;
 }
 #hello h1 {
   margin: 0;

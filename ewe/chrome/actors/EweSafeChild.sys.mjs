@@ -46,7 +46,7 @@ export class EweSafeChild extends JSWindowActorChild {
       try {
         this.#standIn();
       } catch (e) {
-        console.error("ewe Safe: passkeys", e);
+        console.error("Safe: passkeys", e);
       }
       return;
     }
@@ -64,7 +64,7 @@ export class EweSafeChild extends JSWindowActorChild {
       try {
         this.#sandbox?.__eweSafeScan?.();
       } catch (e) {
-        console.error("ewe Safe: scan", e);
+        console.error("Safe: scan", e);
       }
     }
   }
@@ -82,7 +82,7 @@ export class EweSafeChild extends JSWindowActorChild {
       sandboxPrototype: win,
       wantXrays: true,
       sameZoneAs: win,
-      sandboxName: "ewe Safe page script",
+      sandboxName: "Safe page script",
     });
     this.#sandbox = sb;
     const ipc = Cu.createObjectIn(sb, { defineAs: "__eweIpc" });
@@ -101,7 +101,7 @@ export class EweSafeChild extends JSWindowActorChild {
     try {
       Services.scriptloader.loadSubScript(PAGE_SCRIPT, sb);
     } catch (e) {
-      console.error("ewe Safe: page script", e);
+      console.error("Safe: page script", e);
     }
   }
 
@@ -159,7 +159,7 @@ export class EweSafeChild extends JSWindowActorChild {
         try {
           made ??= this.#passkeyScript(win, natives);
         } catch (e) {
-          console.error("ewe Safe: passkeys", e);
+          console.error("Safe: passkeys", e);
           made = natives;
         }
         const self = target === container ? page.navigator.credentials : credential;
@@ -174,7 +174,7 @@ export class EweSafeChild extends JSWindowActorChild {
       sandboxPrototype: win,
       wantXrays: false,
       sameZoneAs: win,
-      sandboxName: "ewe Safe passkeys",
+      sandboxName: "Safe passkeys",
     });
     const bridge = Cu.createObjectIn(sb);
     const ask = (op, more) =>
@@ -276,7 +276,7 @@ export class EweSafeChild extends JSWindowActorChild {
       try {
         this.#sandbox?.__eweSafeOpen?.(msg.data?.op ?? "key");
       } catch (e) {
-        console.error("ewe Safe: open", e);
+        console.error("Safe: open", e);
       }
       return;
     }
@@ -285,7 +285,7 @@ export class EweSafeChild extends JSWindowActorChild {
       try {
         listener(null, Cu.cloneInto(msg.data ?? null, sb));
       } catch (e) {
-        console.error("ewe Safe: listener", e);
+        console.error("Safe: listener", e);
       }
     }
   }

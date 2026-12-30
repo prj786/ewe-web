@@ -224,7 +224,7 @@ unknown ops. `cargo test`: 8 passed (theme, Safe site matching incl. https-never
   ship chrome changes without a new build ID (or must purge on upgrade).
 - **Where the profile lives.** Today's `~/.config/ewe-browser` is the Electron
   build's, and two of its files are contracts read by other parts of ewe:
-  `downloads.json` (the dock) and `sync/status.json` (ewe Sync). Proposal:
+  `downloads.json` (the dock) and `sync/status.json` (Sync). Proposal:
   the new browser keeps `~/.config/ewe-browser` as ewe's folder (the sidecar
   writes those contract files there) and puts the Firefox profile inside it
   (`~/.config/ewe-browser/gecko/`) with a small dir-provider patch;

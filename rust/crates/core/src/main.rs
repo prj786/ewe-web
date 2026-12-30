@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-//! ewe-web-core — ewe Web's sidecar (RFC-013 §6.2).
+//! ewe-web-core — Web's sidecar (RFC-013 §6.2).
 //!
 //! The browser starts it as a child and talks to it in JSON lines:
 //! requests `{"id": n, "op": "...", "args": {...}}` on stdin, replies
@@ -507,7 +507,7 @@ fn handle(op: &str, args: &Value, theme_now: &Mutex<Option<Value>>) -> Result<Va
                 .map_err(|e| format!("ewe-safe: {e}"))?;
             Ok(serde_json::from_slice(&out.stdout).unwrap_or_else(|_| json!({ "ok": false, "error": "internal" })))
         }
-        // The ewe account: who is signed in (ewe Sync's own file), and ewe
+        // The ewe account: who is signed in (Sync's own file), and
         // Sync itself to manage it. The browser has no account of its own.
         "account.get" => Ok(account::read().unwrap_or(Value::Null)),
         "account.manage" => {
@@ -583,7 +583,7 @@ fn watch_theme(out: Out, theme_now: Arc<Mutex<Option<Value>>>) {
     });
 }
 
-/// Send an `account` event when someone signs in or out in ewe Sync.
+/// Send an `account` event when someone signs in or out in Sync.
 fn watch_account(out: Out, first: Option<Value>) {
     let last = Mutex::new(first);
     watch_file(account::path(), "account", move || {

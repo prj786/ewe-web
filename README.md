@@ -1,4 +1,4 @@
-# ewe Web
+# Web
 
 ewe's web browser: Firefox's engine and window, made into ewe's browser, for
 the [ewe](https://github.com/prj786/ewe) desktop (Arch Linux, Hyprland). It
@@ -7,7 +7,7 @@ is the successor of the Electron-based
 The plan and the reasons are RFC-013 in the ewe repo
 (`docs/RFC-013-browser-engine.md`).
 
-**Status: 0.3.2-beta** (Gecko 162.0.2), ewe's browser since ewe 0.54.
+**Status: 0.4.0-beta** (Gecko 162.0.2), ewe's browser since ewe 0.54.
 `docs/PHASE0.md` has the gates and what was measured, `docs/FEATURES.md`
 what has been built since.
 
@@ -22,7 +22,7 @@ nothing with Firefox or the Electron ewe Browser.
 carries the pacman package (`sudo pacman -U ewe-web-*.pkg.tar.zst`), and an
 AppImage with its [eep](https://github.com/prj786/eep) card, `ewe-web.eep`:
 `eep add ewe-web.eep` (or drop it into `/Applications`) downloads the
-AppImage, checks its sha256, unpacks it once and adds ewe Web to the
+AppImage, checks its sha256, unpacks it once and adds Web to the
 launcher. The two are one app: the package conflicts with eep's copy.
 
 It needs what any Arch Firefox needs (nss, nspr, gtk3, ffmpeg for video).
@@ -45,7 +45,7 @@ It needs what any Arch Firefox needs (nss, nspr, gtk3, ffmpeg for video).
 ## Layout
 
 ```
-VERSION              ewe Web's version (the Gecko version is upstream.toml's)
+VERSION              Web's version (the Gecko version is upstream.toml's)
 upstream.toml        the Firefox release and its checksum
 patches/             the patch queue (one concern per patch)
 ewe/branding/        name and icons (a modified Firefox may not be called Firefox)
@@ -57,7 +57,7 @@ ewe/chrome/          the window: EweBrowser.sys.mjs (theme, windows, start-up),
                      page), EweDownloads, EweSafe* + actors/ (Safe: the list
                      under a field, the sidebar's panel, "sign in with",
                      passkeys, the save prompt)
-ewe/prefs/           ewe Web's defaults and policies
+ewe/prefs/           Web's defaults and policies
 rust/                ewe-web-core (MPL-2.0)
 mozconfig/           build configurations: dev, ci, release (PGO + LTO)
 containers/build/    the build image: Arch's own Firefox build dependencies
@@ -126,4 +126,5 @@ python3 tests/bench/pageload.py --config …    # real page loads, build against
 ## Licence
 
 MPL-2.0, the licence of Firefox itself (`LICENSE`). Firefox is a trademark of
-the Mozilla Foundation; this is not Firefox and is not made by Mozilla.
+the Mozilla Foundation; this is not Firefox and is not made by Mozilla. The app
+icon (`ewe/branding/content/about-logo.svg`) is from Papirus (GPL-3.0).

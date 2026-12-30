@@ -2,9 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-//! The ewe account, as ewe Sync keeps it (`~/.config/ewe/cloud.json`). The
-//! browser only shows who is signed in and opens ewe Sync to manage it: the
-//! account and sync are ewe Sync's (rule 6). A port of ewe-browser's
+//! The ewe account, as Sync keeps it (`~/.config/ewe/cloud.json`). The
+//! browser only shows who is signed in and opens Sync to manage it: the
+//! account and sync are Sync's (rule 6). A port of ewe-browser's
 //! `main/ewe-account.ts`: the same file, the same three fields.
 
 use serde_json::{Value, json};

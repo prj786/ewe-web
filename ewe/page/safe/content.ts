@@ -219,8 +219,8 @@ function ensureIcon(): HTMLElement {
   style.textContent = ICON_CSS
   const button = document.createElement('button')
   button.type = 'button'
-  button.title = 'Fill from ewe Safe'
-  button.setAttribute('aria-label', 'Fill from ewe Safe')
+  button.title = 'Fill from Safe'
+  button.setAttribute('aria-label', 'Fill from Safe')
   button.innerHTML = KEY_SVG
   button.addEventListener('mousedown', (event) => {
     event.preventDefault()
@@ -579,20 +579,20 @@ function lookLater(delays: number[]): void {
   for (const ms of delays) window.setTimeout(() => void look(), ms)
 }
 
-/** ewe Web: the browser saw a password field, or a username-first step. */
+/** Web: the browser saw a password field, or a username-first step. */
 export function scanForLogin(): void {
   window.clearTimeout(scanTimer)
   scanTimer = window.setTimeout(() => void look(), SCAN_DELAY_MS)
 }
 
-/** ewe Web: a page of a site Safe has a login for (each address of it, also
+/** Web: a page of a site Safe has a login for (each address of it, also
  * within one document: an app's own /login). */
 export function scanKnownSite(): void {
   known = true
   lookLater(KNOWN_SCANS_MS)
 }
 
-/** ewe Web: the page's button for this account, for the browser to press. */
+/** Web: the page's button for this account, for the browser to press. */
 export function providerButton(id: string): HTMLElement | null {
   return providersOn(visible).get(id) ?? null
 }
